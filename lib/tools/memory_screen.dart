@@ -49,6 +49,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
     KeepAwake.acquire();
     // Status bar hidden for more room; the navigation bar (back) stays.
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: [SystemUiOverlay.bottom]);
+    _PortraitAgain.cancel();
     // The phone lies sideways between the players: always landscape.
     SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
     _load();
@@ -59,7 +60,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
     _bannerTimer?.cancel();
     KeepAwake.release();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: SystemUiOverlay.values);
-    SystemChrome.setPreferredOrientations(const []);
+    _PortraitAgain.start();
     super.dispose();
   }
 
@@ -677,4 +678,30 @@ class _GaugeLine extends CustomPainter {
 
   @override
   bool shouldRepaint(_GaugeLine old) => old.centres.length != centres.length || old.centres.first != centres.first;
+}
+
+/// Turns the app back upright after the gauge, then lets it rotate freely.
+/// Just releasing the lock isn't enough: a phone lying flat on the table has
+/// no orientation of its own, so Android would stay sideways.
+class _PortraitAgain with WidgetsBindingObserver {
+  static _PortraitAgain? _waiting;
+
+  static void start() {
+    cancel();
+    WidgetsBinding.instance.addObserver(_waiting = _PortraitAgain());
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  }
+
+  static void cancel() {
+    if (_waiting case final w?) WidgetsBinding.instance.removeObserver(w);
+    _waiting = null;
+  }
+
+  @override
+  void didChangeMetrics() {
+    final size = WidgetsBinding.instance.platformDispatcher.views.first.physicalSize;
+    if (size.height <= size.width) return;
+    cancel();
+    SystemChrome.setPreferredOrientations(const []);
+  }
 }

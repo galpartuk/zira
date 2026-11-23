@@ -12,6 +12,7 @@ import '../tools/memory_screen.dart';
 import '../widgets/common.dart';
 import '../cloud/claims.dart';
 import '../widgets/host_strip.dart';
+import '../widgets/host_report.dart';
 import '../widgets/my_match_card.dart';
 import 'tabs/bracket_tab.dart';
 import 'tabs/players_tab.dart';
@@ -196,6 +197,8 @@ Widget? _hostMatch(BuildContext context, Tournament t) {
     child: MyMatchCard(
       t: t,
       uid: uid,
+      compact: true,
+      onResolve: () => hostReport(context, t, r, m),
       state: sync.stateOf(t, m),
       onReport: (res) => writeClaim(
         db,
@@ -300,7 +303,9 @@ class _NextStepBar extends StatelessWidget {
     } else {
       label = S.t.finishTournament;
       icon = Icons.flag_rounded;
-      action = () {
+      action = () async {
+        final ok = await confirm(context, '${S.t.finishTournament}?', S.t.finishConfirmBody, ok: S.t.finishTournament);
+        if (!ok) return;
         app.advance(t);
         goTo('prizes');
       };

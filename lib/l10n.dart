@@ -452,6 +452,7 @@ class S {
   String versionLabel(String v) => _('Version $v', 'גרסה $v');
   String get builtWith => _('Built with', 'נבנה עם');
   String get sourceCode => _('Source code', 'קוד המקור');
+  String get privacyPolicy => _('Privacy policy', 'מדיניות פרטיות');
   String get fanMadeNotice => _(
     'Duel Network is an independent, fan-made tool. It is not affiliated with or endorsed by Bandai. '
         'Digimon Card Game is a trademark of its respective owner.',
@@ -520,7 +521,10 @@ class S {
   String get joinCodeLabel => _('Join code', 'קוד הצטרפות');
   String get getCode => _('Get code', 'קבל קוד');
   String shareCodeText(String name, String code) =>
-      _('Join "$name" in Zira with code $code', 'הצטרפו ל"$name" בזירה עם הקוד $code');
+      '${_('Join "$name" on Duel Network with code $code', 'הצטרפו ל"$name" ב-Duel Network עם הקוד $code')}\n'
+      'https://duel-network.web.app';
+  String get shareTooltip => _('Share', 'שיתוף');
+  String get copyTooltip => _('Copy', 'העתקה');
   String get joinModeLabel => _('Who can join', 'מי יכול להצטרף');
   String get joinOpen => _('Anyone with the code', 'כל מי שיש לו קוד');
   String get joinApproval => _('Only after I approve', 'רק אחרי אישור שלי');
@@ -591,6 +595,13 @@ class S {
   String get disputeBody => _('The two reports differ. Tell the host.', 'הדיווחים שונים. פנה להוסט.');
   String resultSent(String name) =>
       _('Result sent — $name will be asked to confirm', 'התוצאה נשלחה — $name יתבקש לאשר');
+  String get disputeBodyHost => _('The two reports differ. You decide.', 'הדיווחים שונים. ההכרעה שלך.');
+  String get resolveDispute => _('Decide the result', 'הכרע תוצאה');
+  String get resultRecordedGuest => _(
+    'Result recorded — if there is a problem with the report, please contact the host',
+    'התוצאה נרשמה - במידה ויש בעיה עם הדיווח נא לפנות למארח',
+  );
+  String get finishConfirmBody => _('No more rounds will be paired after this.', 'אחרי הסיום לא ישובצו עוד סבבים.');
   String get confirmQuestion => _('Is this the result?', 'זו התוצאה?');
   String get later => _('Later', 'אחר כך');
   String get roundClockHost => _('The host runs the clock', 'ההוסט מפעיל את השעון');

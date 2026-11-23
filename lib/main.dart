@@ -58,6 +58,11 @@ class ZiraApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
+        // Sideways, keep everything clear of the navigation buttons and the camera.
+        builder: (context, child) => ColoredBox(
+          color: Z.ink,
+          child: SafeArea(top: false, bottom: false, child: child!),
+        ),
         // Keyed so every string and colour is rebuilt in the new language / look.
         home: HomeScreen(key: ValueKey('${Lang.instance.code}-${Looks.instance.light}')),
       ),

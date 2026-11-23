@@ -1,7 +1,10 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseFirestore;
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:zira/cloud/auth_service.dart';
 import 'package:zira/cloud/claims.dart';
 import 'package:zira/cloud/tournament_repo.dart';
 import 'package:zira/engine/models.dart';
@@ -15,7 +18,11 @@ import 'package:zira/widgets/round_timer.dart';
 
 import 'l10n_test.dart' show loadHeebo;
 
-Future<(FakeFirebaseFirestore, AppState, HostSync, Tournament)> pumpHost(WidgetTester tester, String lang) async {
+Future<(FakeFirebaseFirestore, AppState, HostSync, Tournament)> pumpHost(
+  WidgetTester tester,
+  String lang, {
+  bool signedIn = false,
+}) async {
   Lang.instance.code = lang;
   await tester.binding.setSurfaceSize(const Size(400, 860));
   final db = FakeFirebaseFirestore();
@@ -39,6 +46,12 @@ Future<(FakeFirebaseFirestore, AppState, HostSync, Tournament)> pumpHost(WidgetT
       providers: [
         ChangeNotifierProvider.value(value: app),
         ChangeNotifierProvider<HostSync?>.value(value: sync),
+        if (signedIn) ...[
+          ChangeNotifierProvider<AuthService?>.value(
+            value: AuthService(MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'host')), db),
+          ),
+          Provider<FirebaseFirestore?>.value(value: db),
+        ],
       ],
       child: MaterialApp(
         theme: buildTheme(),

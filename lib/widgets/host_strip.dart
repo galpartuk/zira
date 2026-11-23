@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../engine/models.dart';
 import '../l10n.dart';
+import '../share/share.dart';
 import '../state/host_sync.dart';
 import '../theme.dart';
 import 'common.dart';
@@ -51,11 +52,22 @@ class HostStrip extends StatelessWidget {
           ),
           if (t.joinCode == null)
             TextButton(onPressed: () => sync.ensureJoinCode(t), child: Text(S.t.getCode))
-          else
+          else ...[
             IconButton(
-              icon: const Icon(Icons.share_outlined),
+              tooltip: S.t.copyTooltip,
+              icon: const Icon(Icons.copy_rounded),
               onPressed: () => copyText(context, S.t.shareCodeText(t.name, t.joinCode!), S.t.joinCodeLabel),
             ),
+            IconButton(
+              tooltip: S.t.shareTooltip,
+              icon: const Icon(Icons.share_outlined),
+              onPressed: () async {
+                final text = S.t.shareCodeText(t.name, t.joinCode!);
+                // No share sheet here (e.g. a desktop browser): copy instead.
+                if (!await shareText(text) && context.mounted) await copyText(context, text, S.t.joinCodeLabel);
+              },
+            ),
+          ],
         ],
       ),
     );

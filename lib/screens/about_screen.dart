@@ -18,6 +18,7 @@ class AboutScreen extends StatelessWidget {
   static const linkedIn = 'https://www.linkedin.com/in/partuk-gal';
   static const gitHub = 'https://github.com/galpartuk';
   static const source = 'https://github.com/galpartuk/zira';
+  static const privacy = 'https://duel-network.web.app/privacy.html';
   static const stack = [
     'Flutter',
     'Dart',
@@ -64,6 +65,15 @@ class AboutScreen extends StatelessWidget {
                 'github.com/galpartuk/zira',
                 Uri.parse(source),
                 key: const ValueKey('about-source'),
+              ),
+              const SizedBox(height: 8),
+              _link(
+                context,
+                Icons.privacy_tip_outlined,
+                S.t.privacyPolicy,
+                'duel-network.web.app/privacy.html',
+                Uri.parse(privacy),
+                key: const ValueKey('about-privacy'),
               ),
               const SizedBox(height: 24),
               Text(S.t.fanMadeNotice, style: TextStyle(color: Z.muted, fontSize: 12.5, height: 1.5)),

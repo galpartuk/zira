@@ -63,7 +63,8 @@ class ResultSheet extends StatelessWidget {
 
     final bo3 = bestOf > 1;
     return SafeArea(
-      child: Padding(
+      // Scrolls where it doesn't fit (a phone lying sideways).
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,

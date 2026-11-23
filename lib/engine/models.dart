@@ -51,6 +51,13 @@ class Player {
 }
 
 class MatchResult {
+  /// The same result with the two players' sides swapped.
+  MatchResult get flipped => MatchResult(switch (outcome) {
+    Outcome.p1 => Outcome.p2,
+    Outcome.p2 => Outcome.p1,
+    final o => o,
+  }, g2, g1);
+
   final Outcome outcome;
 
   /// Game wins (best-of-3). For best-of-1 these are 1-0 / 0-1 / 0-0.

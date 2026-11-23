@@ -9,8 +9,8 @@ import '../../state/app_state.dart';
 import '../../state/session.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/host_report.dart';
 import '../../widgets/my_match_card.dart';
-import '../../widgets/result_sheet.dart';
 import '../../widgets/round_timer.dart';
 
 class RoundsTab extends StatefulWidget {
@@ -108,12 +108,6 @@ class _RoundsTabState extends State<RoundsTab> {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        FilledButton.icon(
-                          onPressed: () => context.read<AppState>().publish(t),
-                          icon: const Icon(Icons.send_rounded, size: 18),
-                          label: Text(S.t.sendToPlayers),
-                        ),
                       ],
                     ),
                   ),
@@ -179,7 +173,7 @@ class _RoundsTabState extends State<RoundsTab> {
                   m: m,
                   round: round,
                   standings: standings,
-                  onTap: (!editable || m.isBye || draft) ? null : () => _report(round, m),
+                  onTap: (!editable || m.isBye || draft) ? null : () => hostReport(context, t, round, m),
                   picked: draft ? _swapPick : null,
                   onPickPlayer: (draft && isCurrent) ? (pid) => _pickForSwap(round, pid) : null,
                   claim: (sync == null || m.result != null || m.isBye) ? null : sync.stateOf(t, m),
@@ -205,52 +199,6 @@ class _RoundsTabState extends State<RoundsTab> {
       context.read<AppState>().changed();
     }
     setState(() => _swapPick = null);
-  }
-
-  Future<void> _report(Round round, Match m) async {
-    final st = hostSyncOf(context, listen: false)?.stateOf(t, m);
-    if (st is Disputed && m.result == null) {
-      String who(Claim c) => t.players.firstWhere((p) => p.uid == c.uid).name;
-      final pick = await showDialog<MatchResult>(
-        context: context,
-        builder: (c) => SimpleDialog(
-          title: Text(S.t.chooseResult),
-          children: [
-            for (final cl in [st.a, st.b])
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(c, cl.result),
-                child: Text(S.t.claimedBy(who(cl), S.t.scoreText(cl.result, bestOf: t.bestOfFor(round.stage)))),
-              ),
-            SimpleDialogOption(onPressed: () => Navigator.pop(c), child: Text(S.t.otherResult)),
-          ],
-        ),
-      );
-      if (!mounted) return;
-      if (pick != null) {
-        context.read<AppState>().setResult(t, m, pick, by: 'dispute');
-        return;
-      }
-    }
-    final r = await showModalBottomSheet<MatchResult>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => ResultSheet(
-        p1: t.nameOf(m.p1),
-        p2: t.nameOf(m.p2),
-        bestOf: t.bestOfFor(round.stage),
-        elimination: round.stage == Stage.top,
-        current: m.result,
-      ),
-    );
-    if (r == null || !mounted) return;
-    final sync = hostSyncOf(context, listen: false);
-    if (sync != null && m.result == null && sync.isOwnMatch(t, m) && !identical(r, ResultSheet.clear)) {
-      // The host's own match: a player report the opponent has to confirm.
-      await sync.reportOwn(t, m, r);
-      if (mounted) toast(context, S.t.resultSent(t.nameOf(t.player(m.p1)?.uid == sync.uid ? m.p2 : m.p1)));
-      return;
-    }
-    context.read<AppState>().setResult(t, m, identical(r, ResultSheet.clear) ? null : r);
   }
 
   Future<void> _drop(Match m) async {

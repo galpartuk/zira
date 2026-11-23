@@ -61,20 +61,29 @@ String? provenanceText(Tournament t, Match m, {required String? viewerUid}) {
   return S.t.byAccepted(reporter.name, other?.name ?? '?');
 }
 
+/// What to tell whoever just reported against [opponentId]: a guest has no app,
+/// so nobody will be asked to confirm and the result already counts.
+String sentText(Tournament t, String? opponentId, {required bool isHost}) {
+  if (t.player(opponentId)?.uid != null) return S.t.resultSent(t.nameOf(opponentId));
+  return isHost ? S.t.resultFinal : S.t.resultRecordedGuest;
+}
+
 /// Opens the result sheet for [info]'s match and returns the chosen result.
 Future<MatchResult?> pickResult(BuildContext context, Tournament t, MyMatchInfo info) async {
   final r = await showModalBottomSheet<MatchResult>(
     context: context,
     isScrollControlled: true,
     builder: (_) => ResultSheet(
-      p1: t.nameOf(info.match.p1),
-      p2: t.nameOf(info.match.p2),
+      // Always me first (blue), like the match card.
+      p1: info.me.name,
+      p2: t.nameOf(info.opponentId),
       bestOf: t.bestOfFor(info.round.stage),
       elimination: info.round.stage == Stage.top,
-      current: info.match.result,
+      current: info.iAmP1 ? info.match.result : info.match.result?.flipped,
     ),
   );
-  return (r == null || identical(r, ResultSheet.clear)) ? null : r;
+  if (r == null || identical(r, ResultSheet.clear)) return null;
+  return info.iAmP1 ? r : r.flipped;
 }
 
 /// The signed-in player's current match. Used by players and by a host who
@@ -85,14 +94,28 @@ class MyMatchCard extends StatelessWidget {
   final ClaimState state;
   final Future<void> Function(MatchResult) onReport;
 
-  const MyMatchCard({super.key, required this.t, required this.uid, required this.state, required this.onReport});
+  /// Set for the host who also plays: settles a dispute in their own match.
+  final VoidCallback? onResolve;
+
+  /// Takes less room, for the host's list of matches.
+  final bool compact;
+
+  const MyMatchCard({
+    super.key,
+    required this.t,
+    required this.uid,
+    required this.state,
+    required this.onReport,
+    this.onResolve,
+    this.compact = false,
+  });
 
   Future<void> _report(BuildContext context, MyMatchInfo info, MatchResult r) async {
     await onReport(r);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(S.t.resultSent(t.nameOf(info.opponentId)))));
+      ..showSnackBar(SnackBar(content: Text(sentText(t, info.opponentId, isHost: onResolve != null))));
   }
 
   @override
@@ -143,7 +166,8 @@ class MyMatchCard extends StatelessWidget {
         color: Z.danger,
         icon: Icons.gavel_rounded,
         title: S.t.disputeSent,
-        subtitle: S.t.disputeBody,
+        subtitle: onResolve == null ? S.t.disputeBody : S.t.disputeBodyHost,
+        buttons: [if (onResolve != null) FilledButton(onPressed: onResolve, child: Text(S.t.resolveDispute))],
       ),
       _ => SizedBox(
         height: 52,
@@ -158,42 +182,51 @@ class MyMatchCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        padding: compact ? const EdgeInsets.all(12) : const EdgeInsets.fromLTRB(18, 16, 18, 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                if (!m.isBye) ...[
-                  Text(
-                    '${m.table}',
-                    style: TextStyle(
-                      fontFamily: Z.digits,
-                      fontSize: 44,
-                      height: 1,
-                      fontWeight: FontWeight.w700,
-                      color: Z.muted,
+            if (compact)
+              Text(
+                '${S.t.myMatch} · ${m.isBye ? 'BYE' : S.t.table(m.table)}',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (!m.isBye) ...[
+                    Text(
+                      '${m.table}',
+                      style: TextStyle(
+                        fontFamily: Z.digits,
+                        fontSize: 44,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                        color: Z.muted,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(S.t.myMatch, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                        Text(
+                          '${S.t.roundLabel(info.round)} · ${m.isBye ? 'BYE' : S.t.table(m.table)}',
+                          style: TextStyle(fontSize: 13, color: Z.muted),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 12),
                 ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(S.t.myMatch, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                      Text(
-                        '${S.t.roundLabel(info.round)} · ${m.isBye ? 'BYE' : S.t.table(m.table)}',
-                        style: TextStyle(fontSize: 13, color: Z.muted),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            if (!m.isBye) ...[DuelBanner(me: info.me.name, opponent: opp), const SizedBox(height: 14)],
+              ),
+            SizedBox(height: compact ? 8 : 14),
+            if (!m.isBye) ...[
+              DuelBanner(me: info.me.name, opponent: opp, dense: compact),
+              SizedBox(height: compact ? 8 : 14),
+            ],
             status,
           ],
         ),
@@ -428,28 +461,33 @@ class _ClaimPromptState extends State<ClaimPrompt> {
 class DuelBanner extends StatelessWidget {
   final String me;
   final String opponent;
-  const DuelBanner({super.key, required this.me, required this.opponent});
+  final bool dense;
+  const DuelBanner({super.key, required this.me, required this.opponent, this.dense = false});
 
   @override
   Widget build(BuildContext context) {
     Widget side(String label, String name, Color color, {required bool end}) => Expanded(
       child: Container(
         color: Color.alphaBlend(color.withValues(alpha: .2), Z.surface),
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+        padding: dense
+            ? const EdgeInsets.symmetric(horizontal: 12, vertical: 7)
+            : const EdgeInsets.fromLTRB(14, 14, 14, 16),
         child: Column(
           crossAxisAlignment: end ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 2),
+            if (!dense) ...[
+              Text(
+                label,
+                style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 2),
+            ],
             Text(
               name,
-              maxLines: 2,
+              maxLines: dense ? 1 : 2,
               overflow: TextOverflow.ellipsis,
               textAlign: end ? TextAlign.end : TextAlign.start,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, height: 1.2),
+              style: TextStyle(fontSize: dense ? 15 : 18, fontWeight: FontWeight.w600, height: 1.2),
             ),
           ],
         ),

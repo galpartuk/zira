@@ -67,6 +67,11 @@ class AuthService extends ChangeNotifier {
   /// sign-in is old; the UI then asks the user to sign in again and retries.
   Future<void> deleteAccount() async {
     final u = auth.currentUser!;
+    // Firestore doesn't cascade: the deck history sits in a subcollection.
+    final history = await db.collection('users/${u.uid}/history').get();
+    for (final d in history.docs) {
+      await d.reference.delete();
+    }
     await db.doc('users/${u.uid}').delete();
     await u.delete();
   }
