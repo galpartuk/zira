@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/scoring_editor.dart';
 
 /// Settings that may change mid-event. Things that would break what was
 /// already played (format, fewer rounds than played) are locked.
@@ -33,6 +34,8 @@ class _TournamentSettingsSheetState extends State<TournamentSettingsSheet> {
     // A finished event's standings and prizes are final: no structural changes.
     final locked = topStarted || t.finished;
     final rr = t.format == TFormat.roundRobin;
+    final elim = t.format == TFormat.elimination;
+    final online = hostSyncOf(context, listen: false) != null;
     return SafeArea(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
@@ -41,7 +44,7 @@ class _TournamentSettingsSheetState extends State<TournamentSettingsSheet> {
           children: [
             Text(S.t.tournamentSettings, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            if (hostSyncOf(context, listen: false) != null)
+            if (online)
               SettingRow(
                 title: S.t.joinModeLabel,
                 child: DropdownButton<String>(
@@ -53,6 +56,12 @@ class _TournamentSettingsSheetState extends State<TournamentSettingsSheet> {
                     DropdownMenuItem(value: 'closedOnStart', child: Text(S.t.joinClosedOnStart)),
                   ],
                 ),
+              ),
+            if (online)
+              SettingRow(
+                title: S.t.playersShareQrLabel,
+                subtitle: S.t.playersShareQrBody,
+                child: Switch(value: t.playersShareQr, onChanged: (v) => _set(() => t.playersShareQr = v)),
               ),
             SettingRow(
               title: S.t.name,
@@ -69,7 +78,9 @@ class _TournamentSettingsSheetState extends State<TournamentSettingsSheet> {
               ),
             ),
             const Divider(),
-            if (!rr)
+            if (elim)
+              SettingRow(title: S.t.format, child: Text(S.t.elimination))
+            else if (!rr)
               SettingRow(
                 title: S.t.swissRounds,
                 subtitle: S.t.recommendedPlayed(recommendedSwissRounds(t.players.length), played),
@@ -92,26 +103,28 @@ class _TournamentSettingsSheetState extends State<TournamentSettingsSheet> {
                 subtitle: S.t.rrRoundsBySchedule,
                 child: Text('${t.plannedSwissRounds}'),
               ),
-            const Divider(),
-            SettingRow(
-              title: S.t.topCut,
-              subtitle: topStarted ? S.t.topAlreadyStarted : (t.finished ? S.t.tournamentFinishedLocked : null),
-              child: DropdownButton<int>(
-                value: t.topCut,
-                underline: const SizedBox(),
-                items: [
-                  0,
-                  2,
-                  4,
-                  8,
-                  16,
-                  32,
-                ].map((v) => DropdownMenuItem(value: v, child: Text(v == 0 ? S.t.none : S.t.top(v)))).toList(),
-                onChanged: locked ? null : (v) => _set(() => t.topCut = v!),
+            if (!elim) ...[
+              const Divider(),
+              SettingRow(
+                title: S.t.topCut,
+                subtitle: topStarted ? S.t.topAlreadyStarted : (t.finished ? S.t.tournamentFinishedLocked : null),
+                child: DropdownButton<int>(
+                  value: t.topCut,
+                  underline: const SizedBox(),
+                  items: [
+                    0,
+                    2,
+                    4,
+                    8,
+                    16,
+                    32,
+                  ].map((v) => DropdownMenuItem(value: v, child: Text(v == 0 ? S.t.none : S.t.top(v)))).toList(),
+                  onChanged: locked ? null : (v) => _set(() => t.topCut = v!),
+                ),
               ),
-            ),
-            const Divider(),
-            SettingRow(title: S.t.gamesPerRound, child: _bo(t.swissBestOf, (v) => _set(() => t.swissBestOf = v))),
+              const Divider(),
+              SettingRow(title: S.t.gamesPerRound, child: _bo(t.swissBestOf, (v) => _set(() => t.swissBestOf = v))),
+            ],
             const Divider(),
             SettingRow(title: S.t.gamesPerTop, child: _bo(t.topBestOf, (v) => _set(() => t.topBestOf = v))),
             const Divider(),
@@ -153,8 +166,28 @@ class _TournamentSettingsSheetState extends State<TournamentSettingsSheet> {
                 onChanged: (v) => _set(() => t.omwFloor = v / 100),
               ),
             ),
-            const SizedBox(height: 14),
-            Text(S.t.tiebreakExplain, style: TextStyle(color: Z.muted, fontSize: 12.5, height: 1.5)),
+            if (!elim) ...[
+              const Divider(),
+              SectionTitle(S.t.scoring),
+              ScoringEditor(
+                winPoints: t.winPoints,
+                drawPoints: t.drawPoints,
+                tiebreakers: t.tiebreakers,
+                // Standings are final once the event is over.
+                onChanged: t.finished
+                    ? null
+                    : (w, d, tb) => _set(
+                        () => t
+                          ..winPoints = w
+                          ..drawPoints = d
+                          ..tiebreakers = tb,
+                      ),
+              ),
+              if (t.winPoints == 3 && t.drawPoints == 1 && t.tiebreakers.join(',') == defaultTiebreakers.join(',')) ...[
+                const SizedBox(height: 14),
+                Text(S.t.tiebreakExplain, style: TextStyle(color: Z.muted, fontSize: 12.5, height: 1.5)),
+              ],
+            ],
           ],
         ),
       ),

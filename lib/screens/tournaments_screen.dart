@@ -179,7 +179,7 @@ class _TournamentCard extends StatelessWidget {
                     Text(t.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
                     Text(
-                      '${d.day}.${d.month}.${d.year}  ·  ${S.t.players(t.players.length)}  ·  ${t.format == TFormat.swiss ? S.t.swiss : S.t.roundRobin}${t.topCut > 0 ? ' + ${S.t.top(t.topCut)}' : ''}',
+                      '${d.day}.${d.month}.${d.year}  ·  ${S.t.players(t.players.length)}  ·  ${S.t.formatName(t.format.index)}${t.topCut > 0 ? ' + ${S.t.top(t.topCut)}' : ''}',
                       style: TextStyle(color: Z.muted, fontSize: 13),
                     ),
                   ],

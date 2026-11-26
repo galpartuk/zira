@@ -10,7 +10,18 @@ String newId() {
   return List.generate(10, (_) => chars[_rng.nextInt(chars.length)]).join();
 }
 
-enum TFormat { swiss, roundRobin }
+/// [elimination]: a single-elimination bracket from the first round (no Swiss
+/// stage); the bracket machinery is the same one the top cut uses.
+enum TFormat { swiss, roundRobin, elimination }
+
+/// Tiebreakers after match points, in the order the host picked.
+/// omw / oomw = opponents' (opponents') match-win %, gwp = own game-win %,
+/// ogw = opponents' game-win %.
+const allTiebreakers = ['omw', 'oomw', 'gwp', 'ogw'];
+const defaultTiebreakers = ['omw', 'oomw'];
+
+/// What a late entry gets for the rounds they missed.
+enum LateAs { none, loss, win }
 
 enum Stage { swiss, top }
 
@@ -30,8 +41,25 @@ class Player {
   /// Fixed random number used as the last tiebreaker ("decided randomly").
   final int tieRand;
 
-  Player({required this.id, required this.name, this.dropped = false, this.uid, int? tieRand})
-    : tieRand = tieRand ?? _rng.nextInt(1 << 30);
+  /// Late entry: Swiss rounds that were already under way when the player was
+  /// added (they weren't paired in them), and how those rounds count.
+  int missed;
+  LateAs missedAs;
+
+  /// The host called this player: 'deck' (deck check) or 'judge' (see the
+  /// judge after the match). Null = not called.
+  String? call;
+
+  Player({
+    required this.id,
+    required this.name,
+    this.dropped = false,
+    this.uid,
+    int? tieRand,
+    this.missed = 0,
+    this.missedAs = LateAs.none,
+    this.call,
+  }) : tieRand = tieRand ?? _rng.nextInt(1 << 30);
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -39,6 +67,9 @@ class Player {
     'dropped': dropped,
     'tieRand': tieRand,
     if (uid != null) 'uid': uid,
+    if (missed > 0) 'missed': missed,
+    if (missedAs != LateAs.none) 'missedAs': missedAs.name,
+    if (call != null) 'call': call,
   };
 
   factory Player.fromJson(Map<String, dynamic> j) => Player(
@@ -47,6 +78,9 @@ class Player {
     dropped: j['dropped'] as bool? ?? false,
     uid: j['uid'] as String?,
     tieRand: j['tieRand'] as int?,
+    missed: j['missed'] as int? ?? 0,
+    missedAs: LateAs.values.asNameMap()[j['missedAs']] ?? LateAs.none,
+    call: j['call'] as String?,
   );
 }
 
@@ -236,6 +270,15 @@ class Tournament {
   int topBestOf;
   bool thirdPlace;
   double omwFloor; // e.g. 0.33; 0 to disable
+
+  /// Match points (Bandai: win 3, draw 1) and the tiebreakers after them.
+  int winPoints;
+  int drawPoints;
+  List<String> tiebreakers;
+
+  /// Online: players in the event may show the join QR to friends (off = only
+  /// the host shows the code).
+  bool playersShareQr;
   int roundMinutes;
   int overtimeMinutes; // counted down after the round clock hits zero
   final List<Player> players;
@@ -279,6 +322,10 @@ class Tournament {
     this.topBestOf = 3,
     this.thirdPlace = false,
     this.omwFloor = 0.33,
+    this.winPoints = 3,
+    this.drawPoints = 1,
+    List<String>? tiebreakers,
+    this.playersShareQr = true,
     this.roundMinutes = 45,
     this.overtimeMinutes = 5,
     List<Player>? players,
@@ -298,6 +345,7 @@ class Tournament {
        players = players ?? [],
        rounds = rounds ?? [],
        prizes = prizes ?? PrizeConfig(),
+       tiebreakers = tiebreakers ?? [...defaultTiebreakers],
        entrySeen = entrySeen ?? {};
 
   Player? player(String? id) {
@@ -316,8 +364,11 @@ class Tournament {
   bool get started => rounds.isNotEmpty;
   List<Player> get activePlayers => players.where((p) => !p.dropped).toList();
 
-  int get plannedSwissRounds =>
-      format == TFormat.roundRobin ? (rrSchedule?.length ?? rrRoundCount(players.length)) : swissRounds;
+  int get plannedSwissRounds => switch (format) {
+    TFormat.roundRobin => rrSchedule?.length ?? rrRoundCount(players.length),
+    TFormat.elimination => 0,
+    TFormat.swiss => swissRounds,
+  };
 
   bool get swissDone =>
       swissRoundsList.length >= plannedSwissRounds && (swissRoundsList.isEmpty || swissRoundsList.last.complete);
@@ -328,13 +379,20 @@ class Tournament {
   bool get acceptsNewPlayers {
     if (finished || topRoundsList.any((r) => r.published)) return false;
     // Round robin: the schedule is fixed when the event starts (even as a draft).
-    if (format == TFormat.roundRobin) return !started;
+    if (format != TFormat.swiss) return !started;
     if (!underway) return true;
     return format == TFormat.swiss && swissRoundsList.where((r) => r.published).length < plannedSwissRounds;
   }
 
   /// At least one round has been sent to the players (a draft doesn't count).
   bool get underway => rounds.any((r) => r.published);
+
+  /// Adds a player; after the start they are a late entry and the Swiss rounds
+  /// already sent out are recorded as missed (a draft gets re-paired with them).
+  void addPlayer(Player p) {
+    p.missed = swissRoundsList.where((r) => r.published).length;
+    players.add(p);
+  }
 
   /// The earliest round with a missing result (a result of an older round can
   /// be cleared after later rounds were paired). Null when all are reported.
@@ -358,6 +416,10 @@ class Tournament {
     'topBo': topBestOf,
     'third': thirdPlace,
     'omwFloor': omwFloor,
+    if (winPoints != 3) 'winPts': winPoints,
+    if (drawPoints != 1) 'drawPts': drawPoints,
+    if (tiebreakers.join(',') != defaultTiebreakers.join(',')) 'tb': tiebreakers,
+    if (!playersShareQr) 'shareQr': false,
     'minutes': roundMinutes,
     'ot': overtimeMinutes,
     'players': players.map((p) => p.toJson()).toList(),
@@ -378,13 +440,17 @@ class Tournament {
     id: j['id'] as String,
     name: j['name'] as String,
     created: DateTime.fromMillisecondsSinceEpoch(j['created'] as int),
-    format: TFormat.values[j['format'] as int? ?? 0],
+    format: TFormat.values[(j['format'] as int? ?? 0).clamp(0, TFormat.values.length - 1)],
     swissRounds: j['swissRounds'] as int? ?? 3,
     topCut: j['topCut'] as int? ?? 0,
     swissBestOf: j['swissBo'] as int? ?? 1,
     topBestOf: j['topBo'] as int? ?? 3,
     thirdPlace: j['third'] as bool? ?? false,
     omwFloor: (j['omwFloor'] as num?)?.toDouble() ?? 0.33,
+    winPoints: j['winPts'] as int? ?? 3,
+    drawPoints: j['drawPts'] as int? ?? 1,
+    tiebreakers: (j['tb'] as List?)?.map((e) => e as String).where(allTiebreakers.contains).toList(),
+    playersShareQr: j['shareQr'] as bool? ?? true,
     roundMinutes: j['minutes'] as int? ?? 45,
     overtimeMinutes: j['ot'] as int? ?? 5,
     players: (j['players'] as List).map((e) => Player.fromJson(e as Map<String, dynamic>)).toList(),

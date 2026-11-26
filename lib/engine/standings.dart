@@ -1,6 +1,7 @@
 import 'models.dart';
 
-/// Match points as in the Bandai rules: win 3, draw 1, loss / double loss 0.
+/// Default match points as in the Bandai rules: win 3, draw 1, loss / double
+/// loss 0. A tournament can change win / draw ([Tournament.winPoints]).
 const int kWinPts = 3;
 const int kDrawPts = 1;
 
@@ -18,6 +19,8 @@ class Standing {
   double mwp = 0; // own match-win %, floored
   double omw = 0; // opponents' match-win %
   double oomw = 0; // opponents' opponents' match-win %
+  double gwp = 0; // own game-win %, floored
+  double ogw = 0; // opponents' game-win %
   int rank = 0;
 
   Standing(this.player);
@@ -28,13 +31,16 @@ class Standing {
 /// Standings after the Swiss / round-robin stage (top cut does not change
 /// points). Only reported matches count.
 ///
-/// Tiebreakers: points → OMW% → OOMW% → random (fixed per player), which is
-/// the order Bandai uses for the Digimon Card Game.
+/// Tiebreakers: points → [Tournament.tiebreakers] (default OMW% → OOMW%, the
+/// order Bandai uses for the Digimon Card Game) → random (fixed per player).
+/// A late entry's missed rounds count as losses or wins when the host chose so
+/// ([Player.missedAs]); they have no opponent, so they only move MW%.
 ///
 /// [beforeRound] (an index into [Tournament.rounds]) gives the standings as
 /// they were when that round was paired — what a match card should show.
 List<Standing> computeStandings(Tournament t, {int? beforeRound}) {
   final map = {for (final p in t.players) p.id: Standing(p)};
+  final winPts = t.winPoints, drawPts = t.drawPoints;
 
   final rounds = beforeRound == null ? t.rounds : t.rounds.take(beforeRound);
   for (final r in rounds) {
@@ -44,7 +50,7 @@ List<Standing> computeStandings(Tournament t, {int? beforeRound}) {
         final s = map[m.p1];
         if (s == null) continue;
         s
-          ..points += kWinPts
+          ..points += winPts
           ..wins += 1
           ..byes += 1
           ..played += 1;
@@ -65,16 +71,16 @@ List<Standing> computeStandings(Tournament t, {int? beforeRound}) {
       b.gamesPlayed += games;
       switch (res.outcome) {
         case Outcome.p1:
-          a.points += kWinPts;
+          a.points += winPts;
           a.wins++;
           b.losses++;
         case Outcome.p2:
-          b.points += kWinPts;
+          b.points += winPts;
           b.wins++;
           a.losses++;
         case Outcome.draw:
-          a.points += kDrawPts;
-          b.points += kDrawPts;
+          a.points += drawPts;
+          b.points += drawPts;
           a.draws++;
           b.draws++;
         case Outcome.doubleLoss:
@@ -84,19 +90,38 @@ List<Standing> computeStandings(Tournament t, {int? beforeRound}) {
     }
   }
 
+  // Missed rounds of a late entry (only up to the rounds being counted).
+  final counted = rounds.where((r) => r.stage == Stage.swiss).length;
+  for (final s in map.values) {
+    final p = s.player;
+    if (p.missedAs == LateAs.none || p.missed == 0) continue;
+    final n = p.missed < counted ? p.missed : counted;
+    s.played += n;
+    if (p.missedAs == LateAs.win) {
+      s.wins += n;
+      s.points += n * winPts;
+    } else {
+      s.losses += n;
+    }
+  }
+
   final floor = t.omwFloor;
   for (final s in map.values) {
-    final raw = s.played == 0 ? 0.0 : s.points / (kWinPts * s.played);
-    s.mwp = raw < floor ? floor : raw;
+    final raw = s.played == 0 || winPts == 0 ? 0.0 : s.points / (winPts * s.played);
+    s.mwp = raw < floor ? floor : (raw > 1 ? 1 : raw);
+    final g = s.gamesPlayed == 0 ? 0.0 : s.gamesWon / s.gamesPlayed;
+    s.gwp = g < floor ? floor : g;
   }
   for (final s in map.values) {
     s.omw = s.opponents.isEmpty ? 0 : s.opponents.map((o) => map[o]!.mwp).reduce((x, y) => x + y) / s.opponents.length;
   }
   for (final s in map.values) {
     s.oomw = s.opponents.isEmpty ? 0 : s.opponents.map((o) => map[o]!.omw).reduce((x, y) => x + y) / s.opponents.length;
+    s.ogw = s.opponents.isEmpty ? 0 : s.opponents.map((o) => map[o]!.gwp).reduce((x, y) => x + y) / s.opponents.length;
   }
 
-  final list = map.values.toList()..sort(compareStandings);
+  final tb = t.tiebreakers;
+  final list = map.values.toList()..sort((a, b) => compareStandings(a, b, tb));
   for (var i = 0; i < list.length; i++) {
     list[i].rank = i + 1;
   }
@@ -109,12 +134,20 @@ int _cmpPct(double a, double b) {
   return y.compareTo(x);
 }
 
-int compareStandings(Standing a, Standing b) {
+double tiebreakerValue(Standing s, String tb) => switch (tb) {
+  'omw' => s.omw,
+  'oomw' => s.oomw,
+  'gwp' => s.gwp,
+  'ogw' => s.ogw,
+  _ => 0,
+};
+
+int compareStandings(Standing a, Standing b, [List<String> tiebreakers = defaultTiebreakers]) {
   if (a.points != b.points) return b.points.compareTo(a.points);
-  final o = _cmpPct(a.omw, b.omw);
-  if (o != 0) return o;
-  final oo = _cmpPct(a.oomw, b.oomw);
-  if (oo != 0) return oo;
+  for (final tb in tiebreakers) {
+    final c = _cmpPct(tiebreakerValue(a, tb), tiebreakerValue(b, tb));
+    if (c != 0) return c;
+  }
   return a.player.tieRand.compareTo(b.player.tieRand);
 }
 

@@ -9,6 +9,7 @@ import '../../state/app_state.dart';
 import '../../state/session.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/late_entry.dart';
 
 class PlayersTab extends StatefulWidget {
   final Tournament t;
@@ -33,10 +34,11 @@ class _PlayersTabState extends State<PlayersTab> {
     super.dispose();
   }
 
-  void _add() {
+  Future<void> _add() async {
     final names = _ctrl.text.split(RegExp(r'[\n,]')).map((s) => s.trim()).where((s) => s.isNotEmpty);
     if (names.isEmpty) return;
     final existing = t.players.map((p) => p.name).toSet();
+    final added = <Player>[];
     for (final n in names) {
       var name = n;
       var k = 2;
@@ -44,12 +46,17 @@ class _PlayersTabState extends State<PlayersTab> {
         name = '$n ${k++}';
       }
       existing.add(name);
-      t.players.add(Player(id: newId(), name: name));
+      final p = Player(id: newId(), name: name);
+      t.addPlayer(p);
+      added.add(p);
     }
     _ctrl.clear();
-    context.read<AppState>().changed();
-    _focus.requestFocus();
+    final app = context.read<AppState>()..changed();
     if (t.started) toast(context, S.t.lateEntry);
+    // Late entries: how the rounds they missed count, or play the bye now.
+    final late = added.where((p) => p.missed > 0).toList();
+    if (late.isNotEmpty && await lateEntryDialog(context, t, late)) app.changed();
+    if (mounted) _focus.requestFocus();
   }
 
   @override
@@ -105,7 +112,7 @@ class _PlayersTabState extends State<PlayersTab> {
               icon: const Icon(Icons.person_add_alt),
               label: Text(S.t.addMe),
               onPressed: () {
-                t.players.add(Player(id: newId(), name: uniquePlayerName(t, auth!.displayName), uid: myUid));
+                t.addPlayer(Player(id: newId(), name: uniquePlayerName(t, auth!.displayName), uid: myUid));
                 context.read<AppState>().changed();
               },
             ),
@@ -171,11 +178,17 @@ class _PlayersTabState extends State<PlayersTab> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (p.dropped) Pill(S.t.dropped, color: Z.danger),
+              if (p.call != null && !p.dropped) ...[
+                Pill(S.t.callName(p.call!), color: Z.amber),
+                const SizedBox(width: 4),
+              ],
               if (hostSyncOf(context) != null && !p.dropped) Pill(p.uid != null ? S.t.online : S.t.guest),
               PopupMenuButton<String>(
                 onSelected: (v) => _action(p, v),
                 itemBuilder: (_) => [
                   PopupMenuItem(value: 'rename', child: Text(S.t.rename)),
+                  if (t.started && !t.finished && !p.dropped) PopupMenuItem(value: 'call', child: Text(S.t.callPlayer)),
+                  if (p.missed > 0 && !t.finished) PopupMenuItem(value: 'late', child: Text(S.t.lateEntryMenu)),
                   if (t.started && !t.finished)
                     PopupMenuItem(value: 'drop', child: Text(p.dropped ? S.t.undrop : S.t.dropFromTournament)),
                   if (!t.started) PopupMenuItem(value: 'delete', child: Text(S.t.remove)),
@@ -204,6 +217,10 @@ class _PlayersTabState extends State<PlayersTab> {
         }
         p.dropped = !p.dropped;
         app.changed();
+      case 'call':
+        if (await callPlayerDialog(context, p)) app.changed();
+      case 'late':
+        if (await lateEntryDialog(context, t, [p])) app.changed();
       case 'delete':
         final sync = hostSyncOf(context, listen: false);
         if (sync != null && p.uid != null) {

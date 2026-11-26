@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'coin_screen.dart';
 import 'dice_screen.dart';
+import 'life_screen.dart';
 import 'memory_screen.dart';
 import 'rps_screen.dart';
 import 'rules_screen.dart';
@@ -38,6 +39,15 @@ class ToolsScreen extends StatelessWidget {
             color: Z.blue,
             tall: true,
             onTap: () => open(MemoryScreen()),
+          ),
+          SizedBox(height: 12),
+          _ToolTile(
+            title: S.t.lifeCounter,
+            body: S.t.lifeCounterBody,
+            icon: Icon(Icons.favorite_rounded, size: 40, color: Z.coral),
+            color: Z.coral,
+            tall: true,
+            onTap: () => open(LifeScreen()),
           ),
           SizedBox(height: 12),
           // Equal-height pair; grows when a longer language needs more lines.

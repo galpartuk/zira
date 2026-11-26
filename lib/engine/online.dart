@@ -112,7 +112,7 @@ bool applyEntries(Tournament t, Iterable<Entry> entries) {
     switch (e.status) {
       case EntryStatus.joined:
         if (p == null && t.acceptsNewPlayers) {
-          t.players.add(Player(id: newId(), name: uniquePlayerName(t, e.displayName), uid: e.uid));
+          t.addPlayer(Player(id: newId(), name: uniquePlayerName(t, e.displayName), uid: e.uid));
           changed = true;
         }
       case EntryStatus.dropped:

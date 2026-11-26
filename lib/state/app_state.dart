@@ -160,6 +160,8 @@ class AppState extends ChangeNotifier {
       t.rrSchedule = buildRoundRobinSchedule(t.activePlayers.map((p) => p.id).toList());
       t.swissRounds = t.rrSchedule!.length;
       t.rounds.add(_fresh(roundRobinRound(t)));
+    } else if (t.format == TFormat.elimination) {
+      t.rounds.add(_fresh(firstTopRound(t)));
     } else {
       t.rounds.add(_fresh(pairSwissRound(t)));
     }

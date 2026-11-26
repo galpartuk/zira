@@ -153,6 +153,32 @@ Round roundRobinRound(Tournament t) {
   return Round(number: number, stage: Stage.swiss, matches: matches);
 }
 
+// ---------------------------------------------------------------- late entries
+
+/// The bye of the current Swiss round, while a late entry could still take it
+/// as a real match (the round was sent out and the event goes on).
+Match? openBye(Tournament t) {
+  final r = t.currentRound;
+  if (t.finished || t.format != TFormat.swiss || r == null || r.stage != Stage.swiss || !r.published) return null;
+  for (final m in r.matches) {
+    if (m.isBye) return m;
+  }
+  return null;
+}
+
+/// Late entry [p] plays the player who had the bye in the current round, so
+/// this round is no longer missed and the bye becomes a real match.
+bool pairAgainstBye(Tournament t, Player p) {
+  final m = openBye(t);
+  if (m == null || m.p1 == p.id) return false;
+  final r = t.currentRound!;
+  m.p2 = p.id;
+  m.result = null;
+  m.table = r.matches.fold(0, (mx, x) => x.table > mx ? x.table : mx) + 1;
+  if (p.missed > 0) p.missed--;
+  return true;
+}
+
 // ---------------------------------------------------------------- top cut
 
 /// Standard seeded bracket order, e.g. 8 → [1,8,4,5,2,7,3,6].
@@ -173,8 +199,17 @@ List<int> bracketOrder(int size) {
 int effectiveTopCut(Tournament t) {
   final tops = t.topRoundsList;
   if (tops.isNotEmpty) return tops.first.matches.where((m) => !m.thirdPlace).length * 2;
-  if (t.topCut < 2) return 0;
   final active = t.activePlayers.length;
+  if (t.format == TFormat.elimination) {
+    // Everyone plays: the bracket is the next power of two, top seeds get byes.
+    if (active < 2) return 0;
+    var size = 2;
+    while (size < active) {
+      size *= 2;
+    }
+    return size;
+  }
+  if (t.topCut < 2) return 0;
   var size = t.topCut;
   while (size > active && size > 1) {
     size ~/= 2;
@@ -186,15 +221,21 @@ int effectiveTopCut(Tournament t) {
 /// the next player moves up.
 List<String> topCutQualifiers(Tournament t) {
   final size = effectiveTopCut(t);
+  // Elimination: no standings yet, so the order (by the fixed random number) is a random seeding.
   return computeStandings(t).where((s) => !s.player.dropped).take(size).map((s) => s.player.id).toList();
 }
 
 Round firstTopRound(Tournament t) {
   final q = topCutQualifiers(t);
-  final order = bracketOrder(q.length);
   final matches = <Match>[];
+  // An elimination bracket can be bigger than the field: the seeds without an
+  // opponent (always the better ones, the first of each pair) get a bye.
+  final order = bracketOrder(effectiveTopCut(t));
+  var table = 1;
   for (var i = 0; i < order.length; i += 2) {
-    matches.add(Match(table: i ~/ 2 + 1, p1: q[order[i] - 1], p2: q[order[i + 1] - 1]));
+    final a = order[i] - 1, b = order[i + 1] - 1;
+    if (a >= q.length) continue;
+    matches.add(Match(table: b < q.length ? table++ : 0, p1: q[a], p2: b < q.length ? q[b] : null));
   }
   return Round(number: 1, stage: Stage.top, matches: matches);
 }
@@ -213,7 +254,7 @@ Round? nextTopRound(Tournament t) {
   for (var i = 0; i < winners.length; i += 2) {
     matches.add(Match(table: i ~/ 2 + 1, p1: winners[i], p2: winners[i + 1]));
   }
-  if (main.length == 2 && t.thirdPlace) {
+  if (main.length == 2 && t.thirdPlace && main.every((m) => m.loser != null)) {
     matches.add(Match(table: 2, p1: main[0].loser!, p2: main[1].loser!, thirdPlace: true));
   }
   return Round(number: last.number + 1, stage: Stage.top, matches: matches);

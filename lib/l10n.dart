@@ -705,4 +705,69 @@ class S {
 
   // ---------------------------------------------------------------- review fixes
   String get joinAlreadyDropped => _('You dropped from this tournament', 'פרשת מהטורניר הזה');
+
+  // ---------------------------------------------------------------- Aviv's list (1.7)
+  String get elimination => _('Elimination', 'אלימינציה');
+  String get elimExplain => _(
+    'Single elimination: lose once and you are out. Seeds are drawn at random; with an odd field the top seeds get a bye.',
+    'נוקאאוט: מי שמפסיד פעם אחת יוצא. הדירוג נקבע בהגרלה, וכשמספר השחקנים לא עגול — המדורגים ראשונים מקבלים BYE.',
+  );
+  String formatName(int i) => [swiss, roundRobin, elimination][i];
+
+  String get scoring => _('Scoring', 'ניקוד');
+  String get winPointsLabel => _('Points for a win', 'נקודות לניצחון');
+  String get drawPointsLabel => _('Points for a draw', 'נקודות לתיקו');
+  String get tiebreakersLabel => _('Tiebreakers', 'שוברי שוויון');
+  String get tiebreakersHint => _(
+    'When points are equal, in this order. Last: a random draw.',
+    'כשהנקודות שוות, לפי הסדר הזה. אחרון: הגרלה.',
+  );
+  String tbName(String tb) => switch (tb) {
+    'omw' => _('Opponents\' match-win % (OMW)', 'אחוז ניצחונות של היריבים (OMW)'),
+    'oomw' => _('Opponents\' opponents\' match-win % (OOMW)', 'אחוז ניצחונות של יריבי היריבים (OOMW)'),
+    'gwp' => _('Own game-win % (GW)', 'אחוז משחקונים שניצחתי (GW)'),
+    'ogw' => _('Opponents\' game-win % (OGW)', 'אחוז משחקונים של היריבים (OGW)'),
+    _ => tb,
+  };
+  String get tbOff => _('Not used', 'לא בשימוש');
+  String get advanced => _('Advanced', 'מתקדם');
+  String get bandaiDefault => _('Bandai default', 'ברירת המחדל של בנדאי');
+
+  String lateTitle(String names) => _('Late entry: $names', 'נוסף באיחור: $names');
+  String lateMissed(int n) => _(
+    n == 1 ? 'Missed 1 round. It counts as:' : 'Missed $n rounds. They count as:',
+    n == 1 ? 'פספס סיבוב אחד. הוא נחשב:' : 'פספס $n סיבובים. הם נחשבים:',
+  );
+  String get lateAsNone => _('Nothing — 0 points, no record', 'כלום — 0 נקודות, בלי רישום');
+  String get lateAsLoss => _('Losses', 'הפסדים');
+  String get lateAsWin => _('Wins', 'ניצחונות');
+  String lateVsBye(String name) => _('Play $name now (instead of their bye)', 'לשחק עכשיו נגד $name (במקום ה-BYE שלו)');
+  String get lateVsByeBody => _(
+    'This round becomes a real match for both of them.',
+    'הסיבוב הזה הופך למשחק אמיתי לשניהם.',
+  );
+  String get lateEntryMenu => _('Late entry…', 'כניסה באיחור…');
+
+  String get callPlayer => _('Call player…', 'קריאה לשחקן…');
+  String get callDeck => _('Deck check', 'בדיקת חפיסה');
+  String get callJudge => _('See the judge after the match', 'לגשת לשופט בסוף המשחק');
+  String get callClear => _('Cancel the call', 'ביטול הקריאה');
+  String callName(String c) => c == 'deck' ? callDeck : callJudge;
+  String get calledTitle => _('The organiser is calling you', 'המארגן קורא לך');
+  String calledBody(String c) => c == 'deck'
+      ? _('Bring your deck to the judge for a deck check.', 'גשו עם החפיסה לשופט לבדיקת חפיסה.')
+      : _('Go to the judge when your match ends.', 'גשו לשופט כשהמשחק שלכם נגמר.');
+
+  String get playersShareQrLabel => _('Players can show the join QR', 'שחקנים יכולים להציג QR להצטרפות');
+  String get playersShareQrBody => _(
+    'Off: only you show the code',
+    'כבוי: רק אתה מציג את הקוד',
+  );
+
+  String get lifeCounter => _('Life counter', 'מונה חיים');
+  String get lifeCounterBody => _('Two players, with a calculator', 'שני שחקנים, עם מחשבון');
+  String get startingLife => _('Starting life', 'חיים בהתחלה');
+  String get resetLife => _('Reset', 'איפוס');
+  String get lifeAmount => _('Amount', 'כמות');
+  String get lifeHistory => _('History', 'היסטוריה');
 }

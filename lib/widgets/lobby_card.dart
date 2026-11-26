@@ -82,7 +82,7 @@ class LobbyCard extends StatelessWidget {
               ],
             ),
             // Friends can still join: let them scan their way in from this phone.
-            if (t.joinCode != null && !t.finished && t.acceptsNewPlayers) ...[
+            if (t.joinCode != null && t.playersShareQr && !t.finished && t.acceptsNewPlayers) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () => showJoinQr(context, name: t.name, code: t.joinCode!),

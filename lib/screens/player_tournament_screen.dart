@@ -52,8 +52,8 @@ class _PlayerView extends StatelessWidget {
       if (t.finished && t.resultsPublished) (S.t.finalResults, _Results(t: t, myId: s.me?.id)),
       (S.t.myMatch, _MyMatchTab(s: s, t: t)),
       (S.t.tabRounds, _Pairings(t: t, myId: s.me?.id)),
-      (S.t.tabStandings, t.started ? StandingsTab(t: t) : const SizedBox()),
-      if (t.topCut > 0) (S.t.tabBracket, BracketTab(t: t, readOnly: true)),
+      if (t.format != TFormat.elimination) (S.t.tabStandings, t.started ? StandingsTab(t: t) : const SizedBox()),
+      if (t.topCut > 0 || t.format == TFormat.elimination) (S.t.tabBracket, BracketTab(t: t, readOnly: true)),
     ];
     return DefaultTabController(
       length: tabs.length,
@@ -181,6 +181,10 @@ class _MyMatchTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (me?.call != null && !me!.dropped && !t.finished) ...[
+          _CallBanner(call: me.call!),
+          const SizedBox(height: 12),
+        ],
         if (r != null && !t.finished) ...[RoundTimer(t: t, readOnly: true), const SizedBox(height: 12)],
         lobby ?? MyMatchCard(t: t, uid: s.uid, state: s.myState, onReport: s.report),
       ],
@@ -270,6 +274,44 @@ class _Results extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// The host called this player (deck check / see the judge after the match).
+class _CallBanner extends StatelessWidget {
+  final String call;
+  const _CallBanner({required this.call});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('call-banner'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: Z.amber.withValues(alpha: .14),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Z.amber, width: 1.5),
+      ),
+      child: Row(
+        children: [
+          Icon(call == 'deck' ? Icons.style_outlined : Icons.gavel_rounded, color: Z.amber, size: 30),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  S.t.calledTitle,
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: Z.amber),
+                ),
+                const SizedBox(height: 2),
+                Text(S.t.calledBody(call)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

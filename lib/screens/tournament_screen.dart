@@ -36,7 +36,8 @@ class _TournamentScreenState extends State<TournamentScreen> with TickerProvider
   List<String> _keys = [];
 
   void _ensureTabs(Tournament t) {
-    final keys = ['players', 'rounds', 'standings', if (t.topCut > 0) 'bracket', 'prizes'];
+    final elim = t.format == TFormat.elimination;
+    final keys = ['players', 'rounds', if (!elim) 'standings', if (t.topCut > 0 || elim) 'bracket', 'prizes'];
     if (_tabs != null && keys.join() == _keys.join()) return;
     final prevKey = _tabs == null ? null : _keys[_tabs!.index];
     _tabs?.dispose();
