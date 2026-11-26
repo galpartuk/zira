@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../engine/models.dart';
 import '../l10n.dart';
 import '../theme.dart';
+import 'join_qr.dart';
 
 /// What a player sees while nothing is asked of them: "you're in", who else
 /// joined so far, and a pulse that shows the screen is live, not stuck.
@@ -80,6 +81,15 @@ class LobbyCard extends StatelessWidget {
                 const LiveBadge(),
               ],
             ),
+            // Friends can still join: let them scan their way in from this phone.
+            if (t.joinCode != null && !t.finished && t.acceptsNewPlayers) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => showJoinQr(context, name: t.name, code: t.joinCode!),
+                icon: const Icon(Icons.qr_code_2_rounded),
+                label: Text(S.t.qrTooltip),
+              ),
+            ],
             if (showPlayers && players.isNotEmpty) ...[
               const SizedBox(height: 12),
               Wrap(

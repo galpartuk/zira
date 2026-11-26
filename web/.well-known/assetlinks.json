@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.galpartuk.zira",
+      "sha256_cert_fingerprints": [
+        "7B:29:80:04:E3:25:22:C1:D6:9D:33:C1:13:2D:BD:64:A8:55:5B:63:19:31:0F:A7:8C:9E:95:A7:6F:02:9C:01",
+        "F1:E9:89:9C:3B:0F:94:92:C4:51:CC:25:28:6B:7C:46:E9:E8:1B:3C:32:9B:86:F4:11:F5:07:F1:7C:C1:C5:37"
+      ]
+    }
+  }
+]

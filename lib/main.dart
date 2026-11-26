@@ -11,6 +11,7 @@ import 'cloud/firebase_options.dart';
 import 'l10n.dart';
 import 'screens/home_screen.dart';
 import 'state/app_state.dart';
+import 'state/join_link.dart';
 import 'state/session.dart';
 import 'theme.dart';
 
@@ -34,6 +35,7 @@ Future<void> main() async {
       child: const ZiraApp(online: true),
     ),
   );
+  listenForJoinLinks(); // a join link that opened the app, or one arriving later
 }
 
 class ZiraApp extends StatelessWidget {

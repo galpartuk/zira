@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n.dart';
+import '../state/join_link.dart';
 import '../state/player_session.dart';
 import '../state/session.dart';
 import '../theme.dart';
@@ -93,9 +94,26 @@ class _JoinCardState extends State<JoinCard> {
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    pendingJoinCode.addListener(_takeLink);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _takeLink());
+  }
+
+  @override
   void dispose() {
+    pendingJoinCode.removeListener(_takeLink);
     _code.dispose();
     super.dispose();
+  }
+
+  /// A join link (or QR) was opened: put its code in the box and join.
+  void _takeLink() {
+    final code = pendingJoinCode.value;
+    if (code == null || !mounted || _busy) return;
+    pendingJoinCode.value = null;
+    _code.text = code;
+    _join();
   }
 
   Future<void> _join() async {

@@ -49,6 +49,7 @@ class S {
 
   // ---------------------------------------------------------------- common
   String get ok => _('OK', 'אישור');
+  String get close => _('Close', 'סגירה');
   String get cancel => _('Cancel', 'ביטול');
   String get save => _('Save', 'שמירה');
   String copied(String what) => _('$what copied — ready to paste in WhatsApp', '$what הועתק — אפשר להדביק בוואטסאפ');
@@ -522,7 +523,11 @@ class S {
   String get getCode => _('Get code', 'קבל קוד');
   String shareCodeText(String name, String code) =>
       '${_('Join "$name" on Duel Network with code $code', 'הצטרפו ל"$name" ב-Duel Network עם הקוד $code')}\n'
-      'https://duel-network.web.app';
+      'https://duel-network.web.app/join/$code';
+  String get qrTooltip => _('Show QR code', 'הצגת קוד QR');
+  String get qrTitle => _('Scan to join', 'סרקו כדי להצטרף');
+  String get qrBody =>
+      _('Opens the app if it is installed, otherwise the website', 'פותח את האפליקציה אם היא מותקנת, ואם לא — את האתר');
   String get shareTooltip => _('Share', 'שיתוף');
   String get copyTooltip => _('Copy', 'העתקה');
   String get joinModeLabel => _('Who can join', 'מי יכול להצטרף');

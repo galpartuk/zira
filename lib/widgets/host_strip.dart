@@ -6,6 +6,7 @@ import '../share/share.dart';
 import '../state/host_sync.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'join_qr.dart';
 
 class HostStrip extends StatelessWidget {
   final Tournament t;
@@ -53,6 +54,11 @@ class HostStrip extends StatelessWidget {
           if (t.joinCode == null)
             TextButton(onPressed: () => sync.ensureJoinCode(t), child: Text(S.t.getCode))
           else ...[
+            IconButton(
+              tooltip: S.t.qrTooltip,
+              icon: const Icon(Icons.qr_code_2_rounded),
+              onPressed: () => showJoinQr(context, name: t.name, code: t.joinCode!),
+            ),
             IconButton(
               tooltip: S.t.copyTooltip,
               icon: const Icon(Icons.copy_rounded),
