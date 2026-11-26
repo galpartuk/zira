@@ -29,6 +29,9 @@ import 'package:zira/state/host_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zira/theme.dart';
 import 'package:zira/tools/memory_screen.dart';
+import 'package:zira/tools/tools_screen.dart';
+import 'package:zira/tools/coin_screen.dart';
+import 'package:zira/tools/life_screen.dart';
 import 'package:zira/widgets/lobby_card.dart';
 import 'package:zira/widgets/round_timer.dart';
 
@@ -291,6 +294,21 @@ void main() {
         );
         await tester.pumpWidget(await app(tester: tester, db: db, home: HomeScreen(), appState: st));
         await shot(tester, '${lang}_08_home');
+      });
+
+      testWidgets('tools, coin, life', (tester) async {
+        final db = FakeFirebaseFirestore();
+        await tester.pumpWidget(await app(tester: tester, db: db, home: ToolsScreen()));
+        await shot(tester, '${lang}_15_tools');
+        await tester.pumpWidget(await app(tester: tester, db: db, home: CoinScreen()));
+        for (var i = 0; i < 4; i++) {
+          await tester.tap(find.byType(GestureDetector).last, warnIfMissed: false);
+          await tester.pump(const Duration(seconds: 2));
+        }
+        await shot(tester, '${lang}_16_coin');
+        await tester.pumpWidget(await app(tester: tester, db: db, home: LifeScreen()));
+        await shot(tester, '${lang}_17_life');
+        await tester.pumpWidget(SizedBox());
       });
 
       testWidgets('about', (tester) async {
