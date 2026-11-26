@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n.dart';
 import '../theme.dart';
+import '../widgets/line_icons.dart';
 
 final _rng = Random.secure();
 
@@ -101,7 +102,12 @@ class _CoinScreenState extends State<CoinScreen> with SingleTickerProviderStateM
             duration: const Duration(milliseconds: 200),
             child: Text(
               _heads ? S.t.heads : S.t.tails,
-              style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: Z.accent),
+              style: TextStyle(
+                fontSize: 40,
+                fontWeight: FontWeight.w700,
+                // Neon: the word takes the coin's colour (heads cyan, tails pink).
+                color: Looks.instance.neon ? (_heads ? Z.blue : Z.coral) : Z.accent,
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -117,19 +123,22 @@ class _CoinScreenState extends State<CoinScreen> with SingleTickerProviderStateM
               alignment: WrapAlignment.center,
               children: [
                 for (final h in _history)
-                  Container(
-                    width: 22,
-                    height: 22,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: h ? Z.accent.withValues(alpha: .85) : const Color(0xFFB9C3CE),
+                  if (!Looks.instance.classic)
+                    CoinDisc(heads: h, size: 24)
+                  else
+                    Container(
+                      width: 22,
+                      height: 22,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: h ? Z.accent.withValues(alpha: .85) : const Color(0xFFB9C3CE),
+                      ),
+                      child: Text(
+                        h ? S.t.headsLetter : S.t.tailsLetter,
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Z.ink),
+                      ),
                     ),
-                    child: Text(
-                      h ? S.t.headsLetter : S.t.tailsLetter,
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Z.ink),
-                    ),
-                  ),
               ],
             ),
           ],
@@ -155,6 +164,9 @@ class _CoinFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!Looks.instance.classic) {
+      return CoinDisc(heads: heads, size: 210, label: heads ? S.t.heads : S.t.tails);
+    }
     final colors = heads
         ? const [Color(0xFFFFE6A0), Color(0xFFE2AE3E), Color(0xFFA9781E)]
         : const [Color(0xFFF2F5F8), Color(0xFFB7C2CD), Color(0xFF7B8794)];

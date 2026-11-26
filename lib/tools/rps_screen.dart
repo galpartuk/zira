@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n.dart';
 import '../theme.dart';
+import '../widgets/line_icons.dart';
 
 final _rng = Random.secure();
 
@@ -198,7 +199,7 @@ class _RpsScreenState extends State<RpsScreen> {
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Text(h.emoji, style: const TextStyle(fontSize: 46)),
+                                  _handIcon(h, 46),
                                   const SizedBox(width: 18),
                                   SizedBox(
                                     width: 110,
@@ -304,7 +305,7 @@ class _RpsScreenState extends State<RpsScreen> {
             color: c.withValues(alpha: won ? .28 : .1),
             border: Border.all(color: won ? c : Colors.transparent, width: 3),
           ),
-          child: Text(h.emoji, style: const TextStyle(fontSize: 62)),
+          child: _handIcon(h, 62),
         ),
         const SizedBox(height: 8),
         Text(
@@ -315,4 +316,11 @@ class _RpsScreenState extends State<RpsScreen> {
       ],
     ),
   );
+}
+
+/// Emoji in the classic look; the shared line icons otherwise.
+Widget _handIcon(Hand h, double size) {
+  if (Looks.instance.classic) return Text(h.emoji, style: TextStyle(fontSize: size));
+  final glyph = const [Glyph.rock, Glyph.paper, Glyph.scissors][h.index];
+  return LineIcon(glyph, size: size * 1.05, color: Z.text, glow: Looks.instance.neon);
 }

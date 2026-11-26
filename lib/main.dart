@@ -66,7 +66,7 @@ class ZiraApp extends StatelessWidget {
           child: SafeArea(top: false, bottom: false, child: child!),
         ),
         // Keyed so every string and colour is rebuilt in the new language / look.
-        home: HomeScreen(key: ValueKey('${Lang.instance.code}-${Looks.instance.light}')),
+        home: HomeScreen(key: ValueKey('${Lang.instance.code}-${Looks.instance.light}-${Looks.instance.style.name}')),
       ),
     );
     return online ? CloudGate(child: app) : app;

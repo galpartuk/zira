@@ -5,6 +5,7 @@ import '../screens/about_screen.dart';
 import '../screens/tabs/prizes_tab.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icons.dart';
 import 'coin_screen.dart';
 import 'dice_screen.dart';
 import 'life_screen.dart';
@@ -19,6 +20,9 @@ class ToolsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void open(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+    // Arena / neon: one line-icon language in tiles. Classic keeps the 1.6 icons.
+    final classic = Looks.instance.classic;
+    Widget ic(Glyph g, Color c, Widget old) => classic ? old : IconTile(g, color: c);
     return Scaffold(
       appBar: AppBar(
         title: Text(S.t.gameTools),
@@ -35,7 +39,7 @@ class ToolsScreen extends StatelessWidget {
           _ToolTile(
             title: S.t.memoryGauge,
             body: S.t.memoryGaugeBody,
-            icon: GaugeIcon(),
+            icon: ic(Glyph.gauge, Z.blue, GaugeIcon()),
             color: Z.blue,
             tall: true,
             onTap: () => open(MemoryScreen()),
@@ -44,7 +48,7 @@ class ToolsScreen extends StatelessWidget {
           _ToolTile(
             title: S.t.lifeCounter,
             body: S.t.lifeCounterBody,
-            icon: Icon(Icons.favorite_rounded, size: 40, color: Z.coral),
+            icon: ic(Glyph.life, Z.coral, Icon(Icons.favorite_rounded, size: 40, color: Z.coral)),
             color: Z.coral,
             tall: true,
             onTap: () => open(LifeScreen()),
@@ -59,7 +63,7 @@ class ToolsScreen extends StatelessWidget {
                   child: _ToolTile(
                     title: S.t.dice,
                     body: S.t.diceBody,
-                    icon: DieIcon(),
+                    icon: ic(Glyph.die, Z.blue, DieIcon()),
                     color: Z.accent,
                     onTap: () => open(DiceScreen()),
                   ),
@@ -69,7 +73,7 @@ class ToolsScreen extends StatelessWidget {
                   child: _ToolTile(
                     title: S.t.coin,
                     body: S.t.coinBody,
-                    icon: CoinIcon(),
+                    icon: ic(Glyph.coin, Z.amber, CoinIcon()),
                     color: Z.accent,
                     onTap: () => open(CoinScreen()),
                   ),
@@ -87,7 +91,7 @@ class ToolsScreen extends StatelessWidget {
                   child: _ToolTile(
                     title: S.t.rps,
                     body: S.t.rpsBody,
-                    icon: Text('✌️', style: TextStyle(fontSize: 34)),
+                    icon: ic(Glyph.scissors, Z.coral, Text('✌️', style: TextStyle(fontSize: 34))),
                     color: Z.coral,
                     onTap: () => open(RpsScreen()),
                   ),
@@ -97,7 +101,7 @@ class ToolsScreen extends StatelessWidget {
                   child: _ToolTile(
                     title: S.t.prizeCalculator,
                     body: S.t.prizeCalculatorBody,
-                    icon: Icon(Icons.payments_outlined, size: 38, color: Z.win),
+                    icon: ic(Glyph.bill, Z.win, Icon(Icons.payments_outlined, size: 38, color: Z.win)),
                     color: Z.win,
                     onTap: () => open(
                       Scaffold(
@@ -114,7 +118,7 @@ class ToolsScreen extends StatelessWidget {
           _ToolTile(
             title: S.t.digimonRules,
             body: S.t.digimonRulesBody,
-            icon: Icon(Icons.menu_book_rounded, size: 40, color: Z.blue),
+            icon: ic(Glyph.book, Z.blue, Icon(Icons.menu_book_rounded, size: 40, color: Z.blue)),
             color: Z.blue,
             tall: true,
             onTap: () => open(const RulesScreen()),
@@ -155,7 +159,9 @@ class _ToolTile extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: color.withValues(alpha: .28)),
+            border: Border.all(
+              color: Looks.instance.classic ? color.withValues(alpha: .28) : Z.line.withValues(alpha: .8),
+            ),
           ),
           child: tall
               ? Row(
@@ -171,7 +177,7 @@ class _ToolTile extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     SizedBox(
-                      height: 48,
+                      height: 52,
                       child: Align(alignment: AlignmentDirectional.centerStart, child: icon),
                     ),
                     const SizedBox(height: 10),

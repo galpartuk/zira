@@ -52,12 +52,41 @@ void main() {
     await tester.pumpWidget(MaterialApp(theme: buildTheme(), home: ToolsScreen()));
     expect(Looks.instance.light, isFalse); // dark is the default
     final dark = Z.ink;
-    await tester.tap(find.byKey(const ValueKey('look-toggle')));
+    await tester.tap(find.byKey(const ValueKey('look-toggle'))); // opens the look sheet
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('look-light')));
     await tester.pumpAndSettle();
     expect(Looks.instance.light, isTrue);
     expect(Z.ink, isNot(dark));
     expect((await SharedPreferences.getInstance()).getString(Looks.key), 'light');
     await Looks.instance.load();
     expect(Looks.instance.light, isTrue);
+  });
+
+  testWidgets('arena is the default look; neon and classic can be picked and are remembered', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    Lang.instance.code = 'en';
+    await Looks.instance.load();
+    addTearDown(() => Looks.instance.style = LookStyle.arena);
+    expect(Looks.instance.style, LookStyle.arena);
+    final arenaInk = Z.ink;
+    await tester.pumpWidget(MaterialApp(theme: buildTheme(), home: ToolsScreen()));
+    await tester.tap(find.byKey(const ValueKey('look-toggle')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('look-neon')));
+    await tester.pumpAndSettle();
+    expect(Looks.instance.neon, isTrue);
+    expect(Z.ink, isNot(arenaInk));
+    expect((await SharedPreferences.getInstance()).getString(Looks.styleKey), 'neon');
+    await tester.tap(find.byKey(const ValueKey('look-classic')));
+    await tester.pumpAndSettle();
+    expect(Looks.instance.classic, isTrue);
+    expect(Z.ink, const Color(0xFF0C0F14)); // the 1.6 colours, unchanged
+    // Neon has no light version: light mode shows arena.
+    Looks.instance
+      ..style = LookStyle.neon
+      ..light = true;
+    expect(Looks.instance.effective, LookStyle.arena);
+    Looks.instance.light = false;
   });
 }

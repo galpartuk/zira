@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n.dart';
 import '../theme.dart';
+import 'look_sheet.dart';
 
 /// Small rounded status label.
 class Pill extends StatelessWidget {
@@ -237,12 +238,11 @@ class LookButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final light = Looks.instance.light;
     return IconButton(
       key: const ValueKey('look-toggle'),
-      tooltip: light ? S.t.darkLook : S.t.lightLook,
-      icon: Icon(light ? Icons.dark_mode_outlined : Icons.light_mode_outlined),
-      onPressed: Looks.instance.toggle,
+      tooltip: S.t.lookTitle,
+      icon: const Icon(Icons.palette_outlined),
+      onPressed: () => showLookSheet(context),
     );
   }
 }

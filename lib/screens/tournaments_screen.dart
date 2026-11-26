@@ -11,6 +11,7 @@ import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/brand.dart';
 import '../widgets/common.dart';
+import '../widgets/look_sheet.dart';
 import 'about_screen.dart';
 import 'account_sheet.dart';
 import 'create_tournament_screen.dart';
@@ -58,7 +59,7 @@ class TournamentsScreen extends StatelessWidget {
             itemBuilder: (_) => [
               PopupMenuItem(value: 'export', child: Text(S.t.copyBackup)),
               PopupMenuItem(value: 'import', child: Text(S.t.restoreBackup)),
-              PopupMenuItem(value: 'look', child: Text(Looks.instance.light ? S.t.darkLook : S.t.lightLook)),
+              PopupMenuItem(value: 'look', child: Text(S.t.lookTitle)),
               PopupMenuItem(value: 'about', child: Text(S.t.about)),
             ],
           ),
@@ -106,7 +107,7 @@ class TournamentsScreen extends StatelessWidget {
 
   void _menu(BuildContext context, AppState app, String v) async {
     if (v == 'look') {
-      Looks.instance.toggle();
+      showLookSheet(context);
     } else if (v == 'about') {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen()));
     } else if (v == 'export') {

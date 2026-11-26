@@ -1,25 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Dark ("arena") by default; light is the player's choice. Saved on the device.
+/// The app's visual style (1.8, Gal + Aviv): [arena] = refined dark with a
+/// textured gradient and tinted icon tiles (the default), [neon] = glowing
+/// line icons on a network-grid night background, [classic] = the 1.6 look.
+enum LookStyle { arena, neon, classic }
+
+/// Dark by default; light is the player's choice, and so is the style. Saved on the device.
 class Looks extends ChangeNotifier {
   Looks._();
   static final instance = Looks._();
   static const key = 'zira.theme';
+  static const styleKey = 'zira.style';
 
   bool light = false;
+  LookStyle style = LookStyle.arena;
+
+  /// Neon only exists in the dark: in light mode it shows the arena look.
+  LookStyle get effective => light && style == LookStyle.neon ? LookStyle.arena : style;
+  bool get neon => effective == LookStyle.neon;
+  bool get classic => effective == LookStyle.classic;
 
   Future<void> load() async {
     final p = await SharedPreferences.getInstance();
     light = p.getString(key) == 'light';
+    style = LookStyle.values.asNameMap()[p.getString(styleKey)] ?? LookStyle.arena;
     notifyListeners();
   }
 
-  Future<void> toggle() async {
-    light = !light;
+  Future<void> toggle() => setLight(!light);
+
+  Future<void> setLight(bool v) async {
+    light = v;
     notifyListeners();
     final p = await SharedPreferences.getInstance();
     await p.setString(key, light ? 'light' : 'dark');
+  }
+
+  Future<void> setStyle(LookStyle v) async {
+    style = v;
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    await p.setString(styleKey, v.name);
   }
 }
 
@@ -42,6 +64,7 @@ class _Palette {
   });
 }
 
+/// Classic (1.6) dark.
 const _dark = _Palette(
   ink: Color(0xFF0C0F14),
   surface: Color(0xFF161B23),
@@ -56,6 +79,38 @@ const _dark = _Palette(
   win: Color(0xFF4FD08A),
   danger: Color(0xFFF0524A),
   amber: Color(0xFFF2B84B),
+);
+
+const _arenaDark = _Palette(
+  ink: Color(0xFF0F1628),
+  surface: Color(0xFF172038),
+  raised: Color(0xFF212B46),
+  line: Color(0xFF2B3654),
+  text: Color(0xFFEEF2F8),
+  muted: Color(0xFF8F9AB2),
+  accent: Color(0xFFEEF2F8),
+  onAccent: Color(0xFF0D1220),
+  blue: Color(0xFF5AA9FF),
+  coral: Color(0xFFFF7A66),
+  win: Color(0xFF3FD48B),
+  danger: Color(0xFFF0524A),
+  amber: Color(0xFFF5B93D),
+);
+
+const _neonDark = _Palette(
+  ink: Color(0xFF050816),
+  surface: Color(0xFF0B1230),
+  raised: Color(0xFF121B42),
+  line: Color(0xFF1E2C5C),
+  text: Color(0xFFEAF6FF),
+  muted: Color(0xFF8391BC),
+  accent: Color(0xFF39E6FF),
+  onAccent: Color(0xFF04101A),
+  blue: Color(0xFF39E6FF),
+  coral: Color(0xFFFF5BD6),
+  win: Color(0xFF4DFFA6),
+  danger: Color(0xFFFF4D6D),
+  amber: Color(0xFFFFD34D),
 );
 
 const _light = _Palette(
@@ -78,7 +133,15 @@ const _light = _Palette(
 /// app's identity (a duel): blue is player A / bottom / me, coral is player B
 /// / top / the opponent. They are used everywhere a "side" exists.
 class Z {
-  static _Palette get _p => Looks.instance.light ? _light : _dark;
+  static _Palette get _p {
+    final l = Looks.instance;
+    if (l.light) return _light;
+    return switch (l.effective) {
+      LookStyle.arena => _arenaDark,
+      LookStyle.neon => _neonDark,
+      LookStyle.classic => _dark,
+    };
+  }
 
   static Color get ink => _p.ink; // background
   static Color get surface => _p.surface; // cards
@@ -123,11 +186,27 @@ ThemeData buildTheme() {
     outlineVariant: Z.line,
   );
   final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: 'Rubik');
+  // Arena / neon paint a backdrop behind every page (see [Backdrop]); the
+  // pages themselves are see-through. Classic keeps the flat colour.
+  final painted = !Looks.instance.classic;
+  const transitions = _BackdropTransitions();
   return base.copyWith(
-    scaffoldBackgroundColor: Z.ink,
+    scaffoldBackgroundColor: painted ? Colors.transparent : Z.ink,
+    pageTransitionsTheme: painted
+        ? const PageTransitionsTheme(
+            builders: {
+              TargetPlatform.android: transitions,
+              TargetPlatform.iOS: transitions,
+              TargetPlatform.windows: transitions,
+              TargetPlatform.linux: transitions,
+              TargetPlatform.macOS: transitions,
+              TargetPlatform.fuchsia: transitions,
+            },
+          )
+        : null,
     textTheme: base.textTheme.apply(bodyColor: Z.text, displayColor: Z.text),
     appBarTheme: AppBarTheme(
-      backgroundColor: Z.ink,
+      backgroundColor: painted ? Colors.transparent : Z.ink,
       foregroundColor: Z.text,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -138,7 +217,10 @@ ThemeData buildTheme() {
       color: Z.surface,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(14))),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(14)),
+        side: painted ? BorderSide(color: Z.line.withValues(alpha: .7)) : BorderSide.none,
+      ),
     ),
     dividerTheme: DividerThemeData(color: Z.line, thickness: 1, space: 1),
     inputDecorationTheme: InputDecorationTheme(
@@ -186,19 +268,29 @@ ThemeData buildTheme() {
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: Z.surface,
       showDragHandle: true,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
     ),
     dialogTheme: DialogThemeData(backgroundColor: Z.surface),
+    floatingActionButtonTheme: painted
+        ? FloatingActionButtonThemeData(
+            backgroundColor: Z.accent,
+            foregroundColor: Z.onAccent,
+            elevation: 0,
+            focusElevation: 0,
+            hoverElevation: 0,
+            highlightElevation: 0,
+          )
+        : null,
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: Z.raised,
       contentTextStyle: TextStyle(fontFamily: 'Rubik', color: Z.text),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Z.surface,
-      indicatorColor: Z.raised,
+      backgroundColor: painted ? Z.ink.withValues(alpha: .92) : Z.surface,
+      indicatorColor: painted ? Z.blue.withValues(alpha: .16) : Z.raised,
       iconTheme: WidgetStateProperty.resolveWith(
-        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? Z.accent : Z.muted),
+        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? (painted ? Z.blue : Z.accent) : Z.muted),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
@@ -212,10 +304,10 @@ ThemeData buildTheme() {
     tabBarTheme: TabBarThemeData(
       labelColor: Z.accent,
       unselectedLabelColor: Z.muted,
-      indicatorColor: Z.accent,
+      indicatorColor: painted ? Z.blue : Z.accent,
       dividerColor: Z.line,
-      labelStyle: TextStyle(fontFamily: 'Rubik', fontWeight: FontWeight.w700, fontSize: 15),
-      unselectedLabelStyle: TextStyle(fontFamily: 'Rubik', fontWeight: FontWeight.w600, fontSize: 15),
+      labelStyle: const TextStyle(fontFamily: 'Rubik', fontWeight: FontWeight.w700, fontSize: 15),
+      unselectedLabelStyle: const TextStyle(fontFamily: 'Rubik', fontWeight: FontWeight.w600, fontSize: 15),
       tabAlignment: TabAlignment.start,
     ),
     switchTheme: SwitchThemeData(
@@ -223,4 +315,118 @@ ThemeData buildTheme() {
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Z.accent : Z.raised),
     ),
   );
+}
+
+/// Every page gets its own backdrop, so a page sliding in covers the one below.
+class _BackdropTransitions extends PageTransitionsBuilder {
+  const _BackdropTransitions();
+  static const _inner = ZoomPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => _inner.buildTransitions(route, context, animation, secondaryAnimation, Backdrop(child: child));
+}
+
+/// The page background of the current look: a textured blue-slate gradient
+/// (arena), glows over a faint network of nodes (neon), or the flat colour.
+class Backdrop extends StatelessWidget {
+  final Widget child;
+  const Backdrop({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = Looks.instance;
+    if (l.classic) return ColoredBox(color: Z.ink, child: child);
+    final neon = l.neon;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Z.ink,
+        gradient: neon
+            ? null
+            : LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: l.light
+                    ? const [Color(0xFFF7F9FC), Color(0xFFECF0F5)]
+                    : const [Color(0xFF16203A), Color(0xFF0F1628), Color(0xFF0B101D)],
+                stops: l.light ? null : const [0, .45, 1],
+              ),
+      ),
+      child: CustomPaint(painter: neon ? const _NeonPainter() : _ArenaPainter(l.light), child: child),
+    );
+  }
+}
+
+class _ArenaPainter extends CustomPainter {
+  final bool light;
+  const _ArenaPainter(this.light);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Fine diagonal grain, barely visible.
+    final p = Paint()
+      ..color = (light ? Colors.black : Colors.white).withValues(alpha: .02)
+      ..strokeWidth = 2;
+    for (var x = -size.height; x < size.width; x += 9) {
+      canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ArenaPainter old) => old.light != light;
+}
+
+class _NeonPainter extends CustomPainter {
+  const _NeonPainter();
+
+  static const _tile = 120.0;
+  static const _nodes = [Offset(10, 20), Offset(70, 50), Offset(110, 10), Offset(50, 110), Offset(118, 90)];
+  static const _links = [(0, 1), (1, 2), (1, 3), (1, 4)];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-1, -1),
+          radius: 1.3,
+          colors: [const Color(0xFF39E6FF).withValues(alpha: .14), const Color(0x0039E6FF)],
+        ).createShader(rect),
+    );
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(1, 1),
+          radius: 1.1,
+          colors: [const Color(0xFFFF5BD6).withValues(alpha: .11), const Color(0x00FF5BD6)],
+        ).createShader(rect),
+    );
+    // A tile of linked nodes, repeated: the "network".
+    final line = Paint()
+      ..color = const Color(0xFF39E6FF).withValues(alpha: .09)
+      ..strokeWidth = 1;
+    final dot = Paint()..color = const Color(0xFF39E6FF).withValues(alpha: .2);
+    for (var y = 0.0; y < size.height; y += _tile) {
+      for (var x = 0.0; x < size.width; x += _tile) {
+        final o = Offset(x, y);
+        for (final (a, b) in _links) {
+          canvas.drawLine(_nodes[a] + o, _nodes[b] + o, line);
+        }
+        for (var i = 0; i < _nodes.length; i++) {
+          canvas.drawCircle(_nodes[i] + o, i == 1 ? 2 : 1.4, dot);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NeonPainter old) => false;
 }
