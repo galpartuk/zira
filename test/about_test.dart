@@ -82,11 +82,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(Looks.instance.classic, isTrue);
     expect(Z.ink, const Color(0xFF0C0F14)); // the 1.6 colours, unchanged
-    // Neon has no light version: light mode shows arena.
+    // Neon has its own light version, different from arena's light.
     Looks.instance
       ..style = LookStyle.neon
       ..light = true;
-    expect(Looks.instance.effective, LookStyle.arena);
+    expect(Looks.instance.neon, isTrue);
+    final neonDay = Z.ink;
+    Looks.instance.style = LookStyle.arena;
+    expect(Z.ink, isNot(neonDay));
     Looks.instance.light = false;
   });
 }

@@ -50,7 +50,7 @@ class _LookSheet extends StatelessWidget {
                   _StyleCard(
                     key: ValueKey('look-${style.name}'),
                     name: name,
-                    body: style == LookStyle.neon && l.light ? '$body · ${S.t.lookNeonDarkOnly}' : body,
+                    body: body,
                     swatch: swatch,
                     selected: l.style == style,
                     onTap: () => l.setStyle(style),

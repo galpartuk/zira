@@ -16,8 +16,8 @@ class Looks extends ChangeNotifier {
   bool light = false;
   LookStyle style = LookStyle.arena;
 
-  /// Neon only exists in the dark: in light mode it shows the arena look.
-  LookStyle get effective => light && style == LookStyle.neon ? LookStyle.arena : style;
+  /// Every style has a dark and a light version.
+  LookStyle get effective => style;
   bool get neon => effective == LookStyle.neon;
   bool get classic => effective == LookStyle.classic;
 
@@ -113,6 +113,23 @@ const _neonDark = _Palette(
   amber: Color(0xFFFFD34D),
 );
 
+/// Neon by day: white-violet paper, deep cyan / magenta lines.
+const _neonLight = _Palette(
+  ink: Color(0xFFF5F4FF),
+  surface: Color(0xFFFFFFFF),
+  raised: Color(0xFFECEBFA),
+  line: Color(0xFFD9D6F0),
+  text: Color(0xFF15132E),
+  muted: Color(0xFF5E5B82),
+  accent: Color(0xFF0B7FA0),
+  onAccent: Color(0xFFFFFFFF),
+  blue: Color(0xFF0891B2),
+  coral: Color(0xFFC81E8E),
+  win: Color(0xFF0E9A5C),
+  danger: Color(0xFFE11D48),
+  amber: Color(0xFFB7791F),
+);
+
 const _light = _Palette(
   ink: Color(0xFFF3F5F8),
   surface: Color(0xFFFFFFFF),
@@ -135,7 +152,7 @@ const _light = _Palette(
 class Z {
   static _Palette get _p {
     final l = Looks.instance;
-    if (l.light) return _light;
+    if (l.light) return l.style == LookStyle.neon ? _neonLight : _light;
     return switch (l.effective) {
       LookStyle.arena => _arenaDark,
       LookStyle.neon => _neonDark,
@@ -357,7 +374,7 @@ class Backdrop extends StatelessWidget {
                 stops: l.light ? null : const [0, .45, 1],
               ),
       ),
-      child: CustomPaint(painter: neon ? const _NeonPainter() : _ArenaPainter(l.light), child: child),
+      child: CustomPaint(painter: neon ? _NeonPainter(l.light) : _ArenaPainter(l.light), child: child),
     );
   }
 }
@@ -382,7 +399,8 @@ class _ArenaPainter extends CustomPainter {
 }
 
 class _NeonPainter extends CustomPainter {
-  const _NeonPainter();
+  final bool light;
+  const _NeonPainter(this.light);
 
   static const _tile = 120.0;
   static const _nodes = [Offset(10, 20), Offset(70, 50), Offset(110, 10), Offset(50, 110), Offset(118, 90)];
@@ -397,7 +415,7 @@ class _NeonPainter extends CustomPainter {
         ..shader = RadialGradient(
           center: const Alignment(-1, -1),
           radius: 1.3,
-          colors: [const Color(0xFF39E6FF).withValues(alpha: .14), const Color(0x0039E6FF)],
+          colors: [const Color(0xFF39E6FF).withValues(alpha: light ? .16 : .14), const Color(0x0039E6FF)],
         ).createShader(rect),
     );
     canvas.drawRect(
@@ -406,14 +424,16 @@ class _NeonPainter extends CustomPainter {
         ..shader = RadialGradient(
           center: const Alignment(1, 1),
           radius: 1.1,
-          colors: [const Color(0xFFFF5BD6).withValues(alpha: .11), const Color(0x00FF5BD6)],
+          colors: [const Color(0xFFFF5BD6).withValues(alpha: light ? .10 : .11), const Color(0x00FF5BD6)],
         ).createShader(rect),
     );
     // A tile of linked nodes, repeated: the "network".
+    // By day the network is drawn in pale violet ink instead of light.
+    final net = light ? const Color(0xFF6D5BD0) : const Color(0xFF39E6FF);
     final line = Paint()
-      ..color = const Color(0xFF39E6FF).withValues(alpha: .09)
+      ..color = net.withValues(alpha: light ? .10 : .09)
       ..strokeWidth = 1;
-    final dot = Paint()..color = const Color(0xFF39E6FF).withValues(alpha: .2);
+    final dot = Paint()..color = net.withValues(alpha: light ? .22 : .2);
     for (var y = 0.0; y < size.height; y += _tile) {
       for (var x = 0.0; x < size.width; x += _tile) {
         final o = Offset(x, y);
@@ -428,5 +448,5 @@ class _NeonPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_NeonPainter old) => false;
+  bool shouldRepaint(_NeonPainter old) => old.light != light;
 }

@@ -777,7 +777,6 @@ class S {
   String get lookArenaBody => _('Calm and sharp. Default', 'שקט וחד. ברירת המחדל');
   String get lookNeon => _('Neon network', 'רשת ניאון');
   String get lookNeonBody => _('Glowing lines on a night network', 'קווים זוהרים על רשת לילית');
-  String get lookNeonDarkOnly => _('dark only', 'רק במצב כהה');
   String get lookClassic => _('Classic', 'קלאסי');
   String get lookClassicBody => _('The look before 1.8', 'המראה שלפני 1.8');
 }

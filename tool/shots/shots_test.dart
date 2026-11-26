@@ -142,16 +142,16 @@ void main() {
   });
 
   // 'light' = English in the light look.
-  for (final lang in ['he', 'en', 'light', 'neon', 'classic']) {
+  for (final lang in ['he', 'en', 'light', 'neon', 'neonlight', 'classic']) {
     group(lang, () {
       setUp(() async {
         Lang.instance.code = lang == 'he' ? 'he' : 'en';
         Looks.instance.style = switch (lang) {
-          'neon' => LookStyle.neon,
+          'neon' || 'neonlight' => LookStyle.neon,
           'classic' => LookStyle.classic,
           _ => LookStyle.arena,
         };
-        Looks.instance.light = lang == 'light';
+        Looks.instance.light = lang == 'light' || lang == 'neonlight';
         final b = TestWidgetsFlutterBinding.instance;
         b.platformDispatcher.views.first.physicalSize = Size(1080, 2340);
         b.platformDispatcher.views.first.devicePixelRatio = 2.625;

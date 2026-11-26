@@ -49,7 +49,7 @@ class _GlyphPainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..color = color.withValues(alpha: .55)
+          ..color = color.withValues(alpha: Looks.instance.light ? .3 : .55) // by day: a soft coloured shadow
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3.2
           ..strokeCap = StrokeCap.round
@@ -227,9 +227,10 @@ class CoinDisc extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: c.withValues(alpha: .05),
+          // By day the coin is solid paper, so the glow stays a halo around it.
+          color: Looks.instance.light ? Color.alphaBlend(c.withValues(alpha: .06), Colors.white) : c.withValues(alpha: .05),
           border: Border.all(color: c, width: max(1.4, size / 90)),
-          boxShadow: [BoxShadow(color: c.withValues(alpha: .4), blurRadius: size / 6)],
+          boxShadow: [BoxShadow(color: c.withValues(alpha: Looks.instance.light ? .3 : .4), blurRadius: size / 6)],
         ),
         padding: EdgeInsets.all(size * .07),
         child: Container(
