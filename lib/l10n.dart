@@ -775,7 +775,7 @@ class S {
 
   // ---------------------------------------------------------------- 1.9
   String get colWin => _('Win', 'נצ׳');
-  String get winLegend => _('Win = share of matches won.', 'נצ׳ = אחוז המשחקים שניצח.');
+  String get winLegend => _('Win = share of games won.', 'נצ׳ = אחוז המשחקונים שניצח.');
   String sentAt(String when) => _('Sent to players $when', 'נשלח לשחקנים $when');
   String pairedAt(String when) => _('Paired $when', 'הוגרל $when');
   String get setClock => _('Set the clock', 'כיוון השעון');

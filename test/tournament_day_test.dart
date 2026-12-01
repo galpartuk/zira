@@ -30,20 +30,20 @@ void main() {
     expect(joinCodeFromText('hello'), isNull);
   });
 
-  test('win rate is the plain share of matches won (not floored like MW%)', () {
+  test('Win column = share of games won: 2-0 every match is 100%, 2-1 is 67%', () {
     final app = AppState();
     final t = four();
     app.tournaments.add(t);
     app.start(t);
-    for (final m in t.currentRound!.matches) {
-      m.result = const MatchResult(Outcome.p1, 2, 0);
-    }
+    final ms = t.currentRound!.matches;
+    ms[0].result = const MatchResult(Outcome.p1, 2, 0);
+    ms[1].result = const MatchResult(Outcome.p1, 2, 1);
     final st = {for (final s in computeStandings(t)) s.player.id: s};
-    final winners = st.values.where((s) => s.wins == 1);
-    final losers = st.values.where((s) => s.losses == 1);
-    expect(winners.map((s) => s.winRate), everyElement(1.0));
-    expect(losers.map((s) => s.winRate), everyElement(0.0));
-    expect(losers.first.mwp, greaterThan(0), reason: 'the tiebreaker keeps its floor');
+    expect(st[ms[0].p1]!.gameRate, 1.0);
+    expect(st[ms[0].p2]!.gameRate, 0.0);
+    expect(st[ms[1].p1]!.gameRate, closeTo(2 / 3, 1e-9));
+    expect(st[ms[1].p2]!.gameRate, closeTo(1 / 3, 1e-9));
+    expect(st[ms[0].p2]!.gwp, greaterThan(0), reason: 'the GW% tiebreaker keeps its floor');
   });
 
   test('a round remembers when it went out: at once offline, on "send" online', () {
@@ -83,11 +83,11 @@ void main() {
     app.tournaments.add(t);
     app.start(t);
     final m = t.currentRound!.matches.first;
-    m.result = const MatchResult(Outcome.p1, 2, 0);
+    m.result = const MatchResult(Outcome.p1, 2, 1);
     await tester.pumpWidget(host(app, () => Scaffold(body: StandingsTab(t: t))));
     expect(find.text(S.t.colWin), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(ValueKey('win-${m.p1}'))).data, '100%');
-    expect(tester.widget<Text>(find.byKey(ValueKey('win-${m.p2}'))).data, '0%');
+    expect(tester.widget<Text>(find.byKey(ValueKey('win-${m.p1}'))).data, '67%');
+    expect(tester.widget<Text>(find.byKey(ValueKey('win-${m.p2}'))).data, '33%');
   });
 
   testWidgets('host taps the time, types 7:30, and the clock shows it', (tester) async {

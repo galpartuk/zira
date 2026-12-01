@@ -130,7 +130,7 @@ class StandingsTab extends StatelessWidget {
                 SizedBox(
                   width: 42,
                   child: Text(
-                    s.played == 0 ? '–' : '${(s.winRate * 100).round()}%',
+                    s.gamesPlayed == 0 ? '–' : '${(s.gameRate * 100).round()}%',
                     key: ValueKey('win-${s.player.id}'),
                     textAlign: TextAlign.center,
                     style: num.copyWith(fontSize: 13),
