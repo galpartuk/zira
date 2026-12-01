@@ -183,7 +183,10 @@ class Round {
   /// (a draft players can't see). Local tournaments always publish at once.
   bool published;
 
-  Round({required this.number, required this.stage, required this.matches, this.published = true});
+  /// When the round went out to the players (epoch ms); shown to the host only.
+  int? sentMs;
+
+  Round({required this.number, required this.stage, required this.matches, this.published = true, this.sentMs});
 
   bool get complete => matches.every((m) => m.done);
   int get pending => matches.where((m) => !m.done).length;
@@ -194,6 +197,7 @@ class Round {
     's': stage.index,
     'm': matches.map((m) => m.toJson()).toList(),
     if (!published) 'pub': false,
+    if (sentMs != null) 'at': sentMs,
   };
 
   factory Round.fromJson(Map<String, dynamic> j) => Round(
@@ -201,6 +205,7 @@ class Round {
     stage: Stage.values[j['s'] as int],
     matches: (j['m'] as List).map((e) => Match.fromJson(e as Map<String, dynamic>)).toList(),
     published: j['pub'] as bool? ?? true,
+    sentMs: (j['at'] as num?)?.toInt(),
   );
 }
 

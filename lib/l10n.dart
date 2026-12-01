@@ -718,10 +718,8 @@ class S {
   String get winPointsLabel => _('Points for a win', 'נקודות לניצחון');
   String get drawPointsLabel => _('Points for a draw', 'נקודות לתיקו');
   String get tiebreakersLabel => _('Tiebreakers', 'שוברי שוויון');
-  String get tiebreakersHint => _(
-    'When points are equal, in this order. Last: a random draw.',
-    'כשהנקודות שוות, לפי הסדר הזה. אחרון: הגרלה.',
-  );
+  String get tiebreakersHint =>
+      _('When points are equal, in this order. Last: a random draw.', 'כשהנקודות שוות, לפי הסדר הזה. אחרון: הגרלה.');
   String tbName(String tb) => switch (tb) {
     'omw' => _('Opponents\' match-win % (OMW)', 'אחוז ניצחונות של היריבים (OMW)'),
     'oomw' => _('Opponents\' opponents\' match-win % (OOMW)', 'אחוז ניצחונות של יריבי היריבים (OOMW)'),
@@ -742,10 +740,8 @@ class S {
   String get lateAsLoss => _('Losses', 'הפסדים');
   String get lateAsWin => _('Wins', 'ניצחונות');
   String lateVsBye(String name) => _('Play $name now (instead of their bye)', 'לשחק עכשיו נגד $name (במקום ה-BYE שלו)');
-  String get lateVsByeBody => _(
-    'This round becomes a real match for both of them.',
-    'הסיבוב הזה הופך למשחק אמיתי לשניהם.',
-  );
+  String get lateVsByeBody =>
+      _('This round becomes a real match for both of them.', 'הסיבוב הזה הופך למשחק אמיתי לשניהם.');
   String get lateEntryMenu => _('Late entry…', 'כניסה באיחור…');
 
   String get callPlayer => _('Call player…', 'קריאה לשחקן…');
@@ -759,10 +755,7 @@ class S {
       : _('Go to the judge when your match ends.', 'גשו לשופט כשהמשחק שלכם נגמר.');
 
   String get playersShareQrLabel => _('Players can show the join QR', 'שחקנים יכולים להציג QR להצטרפות');
-  String get playersShareQrBody => _(
-    'Off: only you show the code',
-    'כבוי: רק אתה מציג את הקוד',
-  );
+  String get playersShareQrBody => _('Off: only you show the code', 'כבוי: רק אתה מציג את הקוד');
 
   String get lifeCounter => _('Life counter', 'מונה חיים');
   String get lifeCounterBody => _('Two players, with a calculator', 'שני שחקנים, עם מחשבון');
@@ -779,4 +772,22 @@ class S {
   String get lookNeonBody => _('Glowing lines on a night network', 'קווים זוהרים על רשת לילית');
   String get lookClassic => _('Classic', 'קלאסי');
   String get lookClassicBody => _('The look before 1.8', 'המראה שלפני 1.8');
+
+  // ---------------------------------------------------------------- 1.9
+  String get colWin => _('Win', 'נצ׳');
+  String get winLegend => _('Win = share of matches won.', 'נצ׳ = אחוז המשחקים שניצח.');
+  String sentAt(String when) => _('Sent to players $when', 'נשלח לשחקנים $when');
+  String pairedAt(String when) => _('Paired $when', 'הוגרל $when');
+  String get setClock => _('Set the clock', 'כיוון השעון');
+  String get setClockBody => _('Time left in the round', 'הזמן שנותר בסבב');
+  String get minutesShort => _('min', 'דק׳');
+  String get secondsShort => _('sec', 'שנ׳');
+  String get scanQr => _('Scan QR', 'סריקת QR');
+  String get scanQrTitle => _('Scan the tournament QR', 'סריקת ה-QR של הטורניר');
+  String get scanQrHint => _("Point the camera at the QR on the host's phone", 'כוונו את המצלמה ל-QR בטלפון של המארגן');
+  String get scanNoCamera => _(
+    'No camera access. Allow the camera in the phone settings, or type the code.',
+    'אין גישה למצלמה. אפשר לאשר מצלמה בהגדרות הטלפון, או להקליד את הקוד.',
+  );
+  String get scanNotOurs => _('That QR is not a Duel Network tournament', 'ה-QR הזה הוא לא של טורניר Duel Network');
 }

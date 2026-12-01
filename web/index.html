@@ -42,5 +42,34 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
+  <!--
+    Join links (/join/CODE) open the Android app by themselves when the phone
+    verified the App Link. Some apps (in-app browsers, links typed or pasted
+    into the browser) still land here, so Android visitors get a bar that opens
+    the app with an intent link; without the app it just reloads this page.
+  -->
+  <div id="open-app" style="display:none;position:fixed;left:12px;right:12px;bottom:16px;z-index:2147483647;
+      background:#5AA9FF;color:#0D1220;border-radius:14px;padding:12px 14px;font:600 15px/1.3 system-ui,sans-serif;
+      box-shadow:0 6px 24px rgba(0,0,0,.35);align-items:center;gap:10px">
+    <a id="open-app-link" style="flex:1;color:inherit;text-decoration:none"></a>
+    <button id="open-app-close" aria-label="close" style="background:none;border:0;color:inherit;font-size:22px;line-height:1;padding:0 4px">&times;</button>
+  </div>
+  <script>
+    (function () {
+      var m = location.pathname.match(/^\/join\/([A-Za-z0-9]{6})\/?$/);
+      if (!m || !/Android/i.test(navigator.userAgent) || /[?&]web=1/.test(location.search)) return;
+      var code = m[1].toUpperCase();
+      var back = 'https://duel-network.web.app/join/' + code + '?web=1';
+      var he = /^he|^iw/i.test(navigator.language || '');
+      var link = document.getElementById('open-app-link');
+      link.textContent = he ? 'יש לך את האפליקציה? פתיחה ב-Duel Network' : 'Have the app? Open in Duel Network';
+      link.dir = he ? 'rtl' : 'ltr';
+      link.href = 'intent://duel-network.web.app/join/' + code +
+        '#Intent;scheme=https;package=com.galpartuk.zira;S.browser_fallback_url=' + encodeURIComponent(back) + ';end';
+      var bar = document.getElementById('open-app');
+      bar.style.display = 'flex';
+      document.getElementById('open-app-close').onclick = function () { bar.style.display = 'none'; };
+    })();
+  </script>
 </body>
 </html>

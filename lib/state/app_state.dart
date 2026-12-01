@@ -116,7 +116,9 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Round _fresh(Round r) => r..published = !_draftRounds;
+  Round _fresh(Round r) => r
+    ..published = !_draftRounds
+    ..sentMs = _draftRounds ? null : DateTime.now().millisecondsSinceEpoch;
 
   Tournament? byId(String id) {
     for (final t in tournaments) {
@@ -215,6 +217,7 @@ class AppState extends ChangeNotifier {
     final r = draftRound(t);
     if (r == null) return;
     r.published = true;
+    r.sentMs = DateTime.now().millisecondsSinceEpoch;
     resetTimer(t, notify: false);
     changed();
   }
@@ -262,6 +265,17 @@ class AppState extends ChangeNotifier {
     t.timerEndMs = null;
     t.timerPausedMs = null;
     if (notify) changed();
+  }
+
+  /// The host sets the clock by hand: [ms] left of regular time. A running
+  /// clock keeps running from there; a stopped one waits there.
+  void setTimerRemaining(Tournament t, int ms) {
+    if (t.timerEndMs != null) {
+      t.timerEndMs = DateTime.now().millisecondsSinceEpoch + ms;
+    } else {
+      t.timerPausedMs = ms;
+    }
+    changed();
   }
 
   void addTimerMinutes(Tournament t, int minutes) {

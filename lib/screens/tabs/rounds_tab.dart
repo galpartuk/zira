@@ -166,6 +166,16 @@ class _RoundsTabState extends State<RoundsTab> {
                     ),
                 ],
               ),
+              // Host only (this tab is the host's): when this round went out.
+              if (round.sentMs != null)
+                Padding(
+                  key: const ValueKey('round-sent-at'),
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    t.joinCode != null ? S.t.sentAt(whenText(round.sentMs!)) : S.t.pairedAt(whenText(round.sentMs!)),
+                    style: TextStyle(fontSize: 12.5, color: Z.muted),
+                  ),
+                ),
               const SizedBox(height: 6),
               for (final m in matches)
                 _MatchCard(
@@ -528,4 +538,13 @@ class _MatchCard extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 14:32 today, otherwise 30/11 14:32.
+String whenText(int ms) {
+  final d = DateTime.fromMillisecondsSinceEpoch(ms);
+  final now = DateTime.now();
+  final hm = '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+  final today = d.year == now.year && d.month == now.month && d.day == now.day;
+  return today ? hm : '${d.day}/${d.month} $hm';
 }

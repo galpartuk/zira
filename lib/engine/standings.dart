@@ -17,6 +17,7 @@ class Standing {
   int gamesPlayed = 0;
   final List<String> opponents = []; // byes excluded
   double mwp = 0; // own match-win %, floored
+  double winRate = 0; // own match-win %, as is (shown in the table)
   double omw = 0; // opponents' match-win %
   double oomw = 0; // opponents' opponents' match-win %
   double gwp = 0; // own game-win %, floored
@@ -109,6 +110,7 @@ List<Standing> computeStandings(Tournament t, {int? beforeRound}) {
   for (final s in map.values) {
     final raw = s.played == 0 || winPts == 0 ? 0.0 : s.points / (winPts * s.played);
     s.mwp = raw < floor ? floor : (raw > 1 ? 1 : raw);
+    s.winRate = raw > 1 ? 1 : raw;
     final g = s.gamesPlayed == 0 ? 0.0 : s.gamesWon / s.gamesPlayed;
     s.gwp = g < floor ? floor : g;
   }

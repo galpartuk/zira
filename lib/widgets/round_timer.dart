@@ -152,6 +152,11 @@ class _RoundTimerState extends State<RoundTimer> {
     ),
   );
 
+  Future<void> _setClock(AppState app, ClockState c) async {
+    final ms = await setClockDialog(context, c.phase == ClockPhase.main ? c.shownMs : widget.t.roundMinutes * 60000);
+    if (ms != null && mounted) app.setTimerRemaining(widget.t, ms);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = widget.t;
@@ -175,18 +180,32 @@ class _RoundTimerState extends State<RoundTimer> {
           children: [
             Expanded(
               child: InkWell(
+                key: const ValueKey('clock-digits'),
                 borderRadius: BorderRadius.circular(8),
-                onTap: _openBig,
+                // The host taps the time to set it by hand; players open the big clock.
+                onTap: app == null ? _openBig : () => _setClock(app, c),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: c.phase == ClockPhase.main ? Z.muted : color,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            label,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: c.phase == ClockPhase.main ? Z.muted : color,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        if (app != null) ...[
+                          const SizedBox(width: 4),
+                          Icon(Icons.edit_outlined, size: 13, color: Z.muted),
+                        ],
+                      ],
                     ),
                     Text(
                       c.phase == ClockPhase.over ? '0:00' : fmtClock(c.shownMs),
@@ -311,4 +330,71 @@ class _BigTimerState extends State<_BigTimer> {
       ),
     );
   }
+}
+
+/// Asks the host for the time left (minutes + seconds), starting from [ms].
+Future<int?> setClockDialog(BuildContext context, int ms) {
+  final total = (ms / 1000).ceil();
+  final min = TextEditingController(text: '${total ~/ 60}');
+  final sec = TextEditingController(text: (total % 60).toString().padLeft(2, '0'));
+  int? read() {
+    final m = int.tryParse(min.text.trim()) ?? 0;
+    final s = int.tryParse(sec.text.trim()) ?? 0;
+    if (m < 0 || s < 0 || s > 59 || m > 600) return null;
+    return (m * 60 + s) * 1000;
+  }
+
+  Widget field(TextEditingController c, String suffix, Key key) => SizedBox(
+    width: 96,
+    child: TextField(
+      key: key,
+      controller: c,
+      autofocus: c == min,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+      textAlign: TextAlign.center,
+      style: TextStyle(fontFamily: Z.digits, fontSize: 34, fontWeight: FontWeight.w700, fontFeatures: Z.tabular),
+      decoration: InputDecoration(suffixText: suffix),
+      onTap: () => c.selection = TextSelection(baseOffset: 0, extentOffset: c.text.length),
+    ),
+  );
+
+  return showDialog<int>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(S.t.setClock),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(S.t.setClockBody, style: TextStyle(color: Z.muted)),
+          const SizedBox(height: 12),
+          Directionality(
+            textDirection: TextDirection.ltr, // mm : ss reads left to right in every language
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                field(min, S.t.minutesShort, const ValueKey('clock-min')),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(':', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
+                ),
+                field(sec, S.t.secondsShort, const ValueKey('clock-sec')),
+              ],
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(S.t.cancel)),
+        FilledButton(
+          key: const ValueKey('clock-save'),
+          onPressed: () {
+            final v = read();
+            if (v != null) Navigator.pop(ctx, v);
+          },
+          child: Text(S.t.save),
+        ),
+      ],
+    ),
+  );
 }

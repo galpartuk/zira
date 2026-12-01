@@ -69,6 +69,7 @@ Tournament live() {
     Round(
       number: 2,
       stage: Stage.swiss,
+      sentMs: DateTime.now().copyWith(hour: 14, minute: 32).millisecondsSinceEpoch,
       matches: [
         Match(id: 'r2a', table: 1, p1: 'p0', p2: 'p1'),
         Match(id: 'r2b', table: 2, p1: 'p5', p2: 'p2'),
@@ -179,6 +180,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(S.t.tabRounds));
         await shot(tester, '${lang}_01_host_rounds');
+        await tester.tap(find.text(S.t.tabStandings));
+        await shot(tester, '${lang}_18_standings');
         sync.dispose();
       });
 

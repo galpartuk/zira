@@ -54,19 +54,23 @@ class StandingsTab extends StatelessWidget {
               SizedBox(width: 30, child: Text('#', style: head)),
               Expanded(child: Text(S.t.colPlayer, style: head)),
               SizedBox(
-                width: 38,
+                width: 34,
                 child: Text(S.t.colPts, style: head, textAlign: TextAlign.center),
               ),
               SizedBox(
-                width: 52,
+                width: 46,
                 child: Text(S.t.colRecord, style: head, textAlign: TextAlign.center),
               ),
               SizedBox(
-                width: 56,
+                width: 42,
+                child: Text(S.t.colWin, style: head, textAlign: TextAlign.center),
+              ),
+              SizedBox(
+                width: 50,
                 child: Text('OMW', style: head, textAlign: TextAlign.center),
               ),
               SizedBox(
-                width: 56,
+                width: 50,
                 child: Text('OOMW', style: head, textAlign: TextAlign.center),
               ),
             ],
@@ -112,7 +116,7 @@ class StandingsTab extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 38,
+                  width: 34,
                   child: Text(
                     '${s.points}',
                     textAlign: TextAlign.center,
@@ -120,11 +124,20 @@ class StandingsTab extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 52,
+                  width: 46,
                   child: Text(s.record, textAlign: TextAlign.center, style: num),
                 ),
                 SizedBox(
-                  width: 56,
+                  width: 42,
+                  child: Text(
+                    s.played == 0 ? '–' : '${(s.winRate * 100).round()}%',
+                    key: ValueKey('win-${s.player.id}'),
+                    textAlign: TextAlign.center,
+                    style: num.copyWith(fontSize: 13),
+                  ),
+                ),
+                SizedBox(
+                  width: 50,
                   child: Text(
                     s.opponents.isEmpty ? '–' : pct(s.omw),
                     textAlign: TextAlign.center,
@@ -132,7 +145,7 @@ class StandingsTab extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 56,
+                  width: 50,
                   child: Text(
                     s.opponents.isEmpty ? '–' : pct(s.oomw),
                     textAlign: TextAlign.center,
@@ -143,7 +156,7 @@ class StandingsTab extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 12),
-        Text(S.t.standingsLegend, style: TextStyle(color: Z.muted, fontSize: 12.5, height: 1.5)),
+        Text('${S.t.winLegend} ${S.t.standingsLegend}', style: TextStyle(color: Z.muted, fontSize: 12.5, height: 1.5)),
       ],
     );
   }

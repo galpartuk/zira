@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n.dart';
@@ -6,6 +7,7 @@ import '../state/player_session.dart';
 import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/qr_scan.dart';
 import 'player_tournament_screen.dart';
 
 class JoinScreen extends StatefulWidget {
@@ -116,6 +118,13 @@ class _JoinCardState extends State<JoinCard> {
     _join();
   }
 
+  Future<void> _scan() async {
+    final code = await scanJoinCode(context);
+    if (code == null || !mounted) return;
+    _code.text = code;
+    _join();
+  }
+
   Future<void> _join() async {
     if (_code.text.trim().length != 6) {
       toast(context, S.t.codeHint);
@@ -173,6 +182,17 @@ class _JoinCardState extends State<JoinCard> {
                 ),
               ],
             ),
+            // In the app, the camera is right here (on the web the phone's own
+            // camera already opens the link).
+            if (!kIsWeb) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                key: const ValueKey('scan-qr'),
+                onPressed: _busy ? null : _scan,
+                icon: const Icon(Icons.qr_code_scanner_rounded),
+                label: Text(S.t.scanQr),
+              ),
+            ],
           ],
         ),
       ),

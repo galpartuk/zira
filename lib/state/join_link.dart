@@ -25,6 +25,15 @@ String? joinCodeFromUri(Uri uri) {
   return code;
 }
 
+/// The join code in a scanned QR: a join link, or the bare 6-letter code.
+String? joinCodeFromText(String text) {
+  final t = text.trim();
+  final uri = Uri.tryParse(t);
+  final fromLink = uri == null ? null : joinCodeFromUri(uri);
+  if (fromLink != null) return fromLink;
+  return joinCodeFromUri(Uri(path: '/join/$t'));
+}
+
 /// A code that came in through a link and hasn't been put in the join box yet.
 /// The join card takes it (and clears it) as soon as it is on screen, so a
 /// link that arrives before sign-in waits until the player is signed in.
