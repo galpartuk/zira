@@ -333,68 +333,116 @@ class _BigTimerState extends State<_BigTimer> {
 }
 
 /// Asks the host for the time left (minutes + seconds), starting from [ms].
+///
+/// Each field opens with its value selected, so typing replaces it (typing
+/// "20" over "45" used to give "4520"). Quick minute chips set mm:00, and the
+/// line under the fields says exactly what will be saved.
 Future<int?> setClockDialog(BuildContext context, int ms) {
   final total = (ms / 1000).ceil();
-  final min = TextEditingController(text: '${total ~/ 60}');
-  final sec = TextEditingController(text: (total % 60).toString().padLeft(2, '0'));
+  TextEditingController ctl(String text) =>
+      TextEditingController(text: text)..selection = TextSelection(baseOffset: 0, extentOffset: text.length);
+  final min = ctl('${total ~/ 60}');
+  final sec = ctl((total % 60).toString().padLeft(2, '0'));
   int? read() {
     final m = int.tryParse(min.text.trim()) ?? 0;
     final s = int.tryParse(sec.text.trim()) ?? 0;
-    if (m < 0 || s < 0 || s > 59 || m > 600) return null;
+    if (m < 0 || s < 0 || s > 59 || m > kMaxClockMinutes) return null;
     return (m * 60 + s) * 1000;
   }
 
-  Widget field(TextEditingController c, String suffix, Key key) => SizedBox(
-    width: 96,
-    child: TextField(
-      key: key,
-      controller: c,
-      autofocus: c == min,
-      keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
-      textAlign: TextAlign.center,
-      style: TextStyle(fontFamily: Z.digits, fontSize: 34, fontWeight: FontWeight.w700, fontFeatures: Z.tabular),
-      decoration: InputDecoration(suffixText: suffix),
-      onTap: () => c.selection = TextSelection(baseOffset: 0, extentOffset: c.text.length),
-    ),
-  );
-
   return showDialog<int>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(S.t.setClock),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(S.t.setClockBody, style: TextStyle(color: Z.muted)),
-          const SizedBox(height: 12),
-          Directionality(
-            textDirection: TextDirection.ltr, // mm : ss reads left to right in every language
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                field(min, S.t.minutesShort, const ValueKey('clock-min')),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(':', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
-                ),
-                field(sec, S.t.secondsShort, const ValueKey('clock-sec')),
-              ],
-            ),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) {
+        Widget field(TextEditingController c, String suffix, Key key) => SizedBox(
+          width: 96,
+          child: TextField(
+            key: key,
+            controller: c,
+            autofocus: c == min,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: Z.digits, fontSize: 34, fontWeight: FontWeight.w700, fontFeatures: Z.tabular),
+            decoration: InputDecoration(suffixText: suffix),
+            onTap: () => c.selection = TextSelection(baseOffset: 0, extentOffset: c.text.length),
+            onChanged: (_) => setState(() {}),
           ),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(S.t.cancel)),
-        FilledButton(
-          key: const ValueKey('clock-save'),
-          onPressed: () {
-            final v = read();
-            if (v != null) Navigator.pop(ctx, v);
-          },
-          child: Text(S.t.save),
-        ),
-      ],
+        );
+
+        void quick(int m) => setState(() {
+          min.text = '$m';
+          sec.text = '00';
+        });
+
+        final v = read();
+        return AlertDialog(
+          title: Text(S.t.setClock),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(S.t.setClockBody, style: TextStyle(color: Z.muted)),
+              const SizedBox(height: 12),
+              Directionality(
+                textDirection: TextDirection.ltr, // mm : ss reads left to right in every language
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    field(min, S.t.minutesShort, const ValueKey('clock-min')),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(':', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
+                    ),
+                    field(sec, S.t.secondsShort, const ValueKey('clock-sec')),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final m in const [5, 10, 15, 20, 30, 45, 50])
+                    ActionChip(
+                      key: ValueKey('clock-quick-$m'),
+                      visualDensity: VisualDensity.compact,
+                      label: Text('$m′', style: const TextStyle(fontFeatures: Z.tabular)),
+                      onPressed: () => quick(m),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                key: const ValueKey('clock-preview'),
+                v == null ? S.t.clockInvalid(kMaxClockMinutes) : S.t.clockWillShow(fmtClock(v)),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: v == null ? Z.danger : Z.muted,
+                  fontFeatures: Z.tabular,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(S.t.cancel)),
+            FilledButton(
+              key: const ValueKey('clock-save'),
+              onPressed: v == null
+                  ? null
+                  : () {
+                      final now = read(); // the fields as they are when tapped
+                      if (now != null) Navigator.pop(ctx, now);
+                    },
+              child: Text(S.t.save),
+            ),
+          ],
+        );
+      },
     ),
   );
 }
+
+/// The longest round clock the host can set by hand.
+const kMaxClockMinutes = 180;

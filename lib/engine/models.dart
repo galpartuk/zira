@@ -86,11 +86,15 @@ class Player {
 
 class MatchResult {
   /// The same result with the two players' sides swapped.
-  MatchResult get flipped => MatchResult(switch (outcome) {
-    Outcome.p1 => Outcome.p2,
-    Outcome.p2 => Outcome.p1,
-    final o => o,
-  }, g2, g1);
+  MatchResult get flipped => MatchResult(
+    switch (outcome) {
+      Outcome.p1 => Outcome.p2,
+      Outcome.p2 => Outcome.p1,
+      final o => o,
+    },
+    g2,
+    g1,
+  );
 
   final Outcome outcome;
 
@@ -223,6 +227,15 @@ class PrizeConfig {
   bool splitTies; // average shares inside top-cut groups (3-4, 5-8, ...)
   List<double> percents; // per place, index 0 = 1st
 
+  /// Players on the same points (outside the top cut) pool the prizes of the
+  /// places they hold and share them equally; a unit that can't be split goes
+  /// by the tiebreakers. Off = the tiebreakers alone decide (the old way).
+  bool byPoints;
+
+  /// Hand-set final amounts by player id (the host's adjustments). They win
+  /// over the calculated amount; a player outside the table can be added.
+  Map<String, double> manual;
+
   bool get isMoney => unit == ils;
 
   /// Default: prizes in booster packs, each player puts in one pack.
@@ -234,7 +247,10 @@ class PrizeConfig {
     this.step = 1,
     this.splitTies = true,
     List<double>? percents,
-  }) : percents = percents ?? [50, 30, 20];
+    this.byPoints = false,
+    Map<String, double>? manual,
+  }) : percents = percents ?? [50, 30, 20],
+       manual = manual ?? {};
 
   /// Older saves stored the unit as display text: "₪" for money, or the
   /// Hebrew "חבילות" / "בוסטרים" for packs. A missing unit was money.
@@ -251,6 +267,8 @@ class PrizeConfig {
     'step': step,
     'split': splitTies,
     'pct': percents,
+    if (byPoints) 'byPts': true,
+    if (manual.isNotEmpty) 'adj': manual,
   };
 
   factory PrizeConfig.fromJson(Map<String, dynamic> j) => PrizeConfig(
@@ -261,6 +279,8 @@ class PrizeConfig {
     step: (j['step'] as num?)?.toDouble() ?? 1,
     splitTies: j['split'] as bool? ?? true,
     percents: (j['pct'] as List?)?.map((e) => (e as num).toDouble()).toList(),
+    byPoints: j['byPts'] as bool? ?? false,
+    manual: (j['adj'] as Map?)?.map((k, v) => MapEntry(k as String, (v as num).toDouble())),
   );
 }
 

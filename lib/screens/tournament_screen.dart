@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../engine/models.dart';
 import '../engine/pairing.dart';
+import '../engine/prizes.dart';
 import '../l10n.dart';
 import '../engine/online.dart';
 import '../state/app_state.dart';
@@ -243,7 +244,19 @@ class _NextStepBar extends StatelessWidget {
       label = S.t.sendResults;
       hint = S.t.sendResultsHint;
       icon = Icons.send_rounded;
-      action = () {
+      action = () async {
+        final res = tournamentPrizes(t);
+        if (prizeImbalance(res).abs() > 1e-9) {
+          final ok = await confirm(
+            context,
+            S.t.unbalancedTitle,
+            S.t.unbalancedBody(
+              S.t.amount(t.prizes.unit, res.distributed),
+              S.t.amount(t.prizes.unit, res.distributed + prizeImbalance(res)),
+            ),
+          );
+          if (!ok || !context.mounted) return;
+        }
         t.resultsPublished = true;
         app.changed();
         goTo('prizes');

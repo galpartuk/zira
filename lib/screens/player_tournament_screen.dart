@@ -238,7 +238,7 @@ class _Results extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final placements = finalPlacements(t);
-    final prizes = computePrizes(t.prizes, t.players.length, placements: placements);
+    final prizes = tournamentPrizes(t);
     final prizeOf = {
       for (final l in prizes.lines)
         if (l.playerId != null && l.amount > 0) l.playerId!: S.t.amount(t.prizes.unit, l.amount),

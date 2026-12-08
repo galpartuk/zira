@@ -291,6 +291,27 @@ class S {
     'Players knocked out at the same stage (3-4, 5-8) get the same amount',
     'מי שהודחו באותו שלב (3-4, 5-8) מקבלים אותו סכום',
   );
+  String get byPoints => _('Same points, same prize', 'אותו ניקוד, אותו פרס');
+  String get byPointsExplain => _(
+    'Players on the same points share their places\' prizes equally. What can\'t be split goes by the tiebreakers.',
+    'שחקנים עם אותו ניקוד מחלקים שווה את הפרסים של המקומות שלהם. מה שלא מתחלק הולך לפי שוברי השוויון.',
+  );
+  String get adjustByHand => _('Adjust by hand', 'התאמה ידנית');
+  String get adjustDone => _('Done', 'סיום');
+  String get adjustReset => _('Back to the table', 'חזרה לחישוב');
+  String get adjustHint => _(
+    'Move prizes between players with − and +. Keep the total equal to the pool.',
+    'העבירו פרסים בין שחקנים עם − ו-+. שמרו שהסך יהיה שווה לקופה.',
+  );
+  String adjustBalanced(String amount) => _('Balanced — $amount handed out', 'מאוזן — חולקו $amount');
+  String adjustLeft(String amount) => _('$amount still to hand out', 'נשארו לחלק $amount');
+  String adjustOver(String amount) => _('$amount over the pool', 'חריגה של $amount מהקופה');
+  String wasAmount(String amount) => _('was $amount', 'במקור $amount');
+  String get unbalancedTitle => _('The prizes don\'t add up', 'הפרסים לא מסתכמים');
+  String unbalancedBody(String given, String pool) => _(
+    'The hand-set prizes total $given but the pool is $pool. Send anyway?',
+    'הפרסים שנקבעו ידנית מסתכמים ב-$given אבל הקופה היא $pool. לשלוח בכל זאת?',
+  );
   String poolFormula(int players, String fee) => _('$players players × $fee', '$players שחקנים × $fee');
   String get toHandOut => _('to hand out', 'לחלוקה');
   String get split => _('Split', 'חלוקה');
@@ -779,6 +800,8 @@ class S {
   String sentAt(String when) => _('Sent to players $when', 'נשלח לשחקנים $when');
   String pairedAt(String when) => _('Paired $when', 'הוגרל $when');
   String get setClock => _('Set the clock', 'כיוון השעון');
+  String clockWillShow(String time) => _('The clock will show $time', 'השעון יציג $time');
+  String clockInvalid(int max) => _('Seconds 0–59, minutes up to $max', 'שניות 0–59, דקות עד $max');
   String get setClockBody => _('Time left in the round', 'הזמן שנותר בסבב');
   String get minutesShort => _('min', 'דק׳');
   String get secondsShort => _('sec', 'שנ׳');

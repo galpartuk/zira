@@ -394,6 +394,68 @@ void main() {
       expect(res.distributed <= res.net, isTrue);
     });
 
+    // A 16-player Swiss (4 rounds, 1 pack each, top-8 table over 7 places):
+    // 12 / 9 9 9 / 7 7 7 / 6 ... The table alone pays 5 4 2 2 1 1 1; with
+    // equal points sharing the 9s pool 4+2+2 = 8 → 3 3 2 (the leftover pack
+    // to the best tiebreakers), the 7s pool 1+1+1 → 1 each.
+    List<Placement> places(int n) => [for (var i = 0; i < n; i++) Placement('p$i', i + 1, i + 1, i + 1)];
+    final pts16 = [12, 9, 9, 9, 7, 7, 7, 6, 6, 4, 4, 3, 3, 3, 1, 0];
+    Map<String, int> ptsOf(List<int> p) => {for (var i = 0; i < p.length; i++) 'p$i': p[i]};
+    PrizeConfig packs16({bool byPoints = true}) =>
+        PrizeConfig(entryFee: 1, percents: [30, 20, 12.5, 12.5, 6.25, 6.25, 6.25], byPoints: byPoints);
+
+    test('equal points share their places\' prizes', () {
+      final r = computePrizes(packs16(), 16, placements: places(16), points: ptsOf(pts16));
+      expect(r.lines.map((l) => l.amount).toList(), [5, 3, 3, 2, 1, 1, 1]);
+      expect(r.distributed, 16);
+      expect(r.lines[1].percent, closeTo(15, 1e-9));
+    });
+
+    test('without equal points sharing the tiebreakers decide', () {
+      final r = computePrizes(packs16(byPoints: false), 16, placements: places(16), points: ptsOf(pts16));
+      expect(r.lines.map((l) => l.amount).toList(), [5, 4, 2, 2, 1, 1, 1]);
+    });
+
+    test('a points group past the last paid place shares only the paid places', () {
+      final p = [12, 9, 9, 9, 7, 7, 7, 7, 6, 6, 4, 4, 3, 3, 1, 0];
+      final r = computePrizes(packs16(), 16, placements: places(16), points: ptsOf(p));
+      expect(r.lines.length, 7);
+      expect(r.lines.map((l) => l.amount).toList(), [5, 3, 3, 2, 1, 1, 1]);
+    });
+
+    test('a group whose pool splits evenly stays even', () {
+      final c = PrizeConfig(entryFee: 1, percents: [40, 30, 30]);
+      final r = computePrizes(
+        c..byPoints = true,
+        10,
+        placements: places(10),
+        points: ptsOf([9, 6, 6, 3, 3, 3, 0, 0, 0, 0]),
+      );
+      expect(r.lines.map((l) => l.amount).toList(), [4, 3, 3]);
+    });
+
+    test('manual amounts replace the table and can add a player', () {
+      final pl = places(16);
+      final base = computePrizes(packs16(), 16, placements: pl, points: ptsOf(pts16));
+      final r = applyManualPrizes(base, {'p3': 3, 'p6': 0, 'p7': 1}, pl);
+      expect(r.lines.map((l) => l.amount).toList(), [5, 3, 3, 3, 1, 1, 0, 1]);
+      expect(r.lines[3].adjusted, isTrue);
+      expect(r.lines[3].calculated, 2);
+      expect(r.lines[7].playerId, 'p7');
+      expect(r.lines[7].place, 8);
+      expect(r.distributed, 17);
+      expect(r.leftover, -1);
+    });
+
+    test('prize settings survive JSON', () {
+      final c = PrizeConfig.fromJson(PrizeConfig(byPoints: true, manual: {'a': 2, 'b': 0}).toJson());
+      expect(c.byPoints, isTrue);
+      expect(c.manual, {'a': 2, 'b': 0});
+      final old = PrizeConfig.fromJson(PrizeConfig().toJson());
+      expect(old.byPoints, isFalse);
+      expect(old.manual, isEmpty);
+    });
+
     test('helpers', () {
       expect(flatPercents(4), [25, 25, 25, 25]);
       expect(steppedPercents(3).fold<double>(0, (a, b) => a + b), closeTo(100, 0.05));

@@ -1,14 +1,19 @@
 import 'models.dart';
 import 'pairing.dart';
+import 'standings.dart';
 
 class PrizeLine {
   final int place; // 1-based
   final String label; // "1", "3-4" ...
   final String? playerId;
   final double percent; // effective share after tie-splitting
-  final double amount;
+  final double amount; // what the player gets (a manual amount when set)
+  final double calculated; // what the table gives, before manual changes
 
-  const PrizeLine(this.place, this.label, this.playerId, this.percent, this.amount);
+  const PrizeLine(this.place, this.label, this.playerId, this.percent, this.amount, [double? calculated])
+    : calculated = calculated ?? amount;
+
+  bool get adjusted => (amount - calculated).abs() > 1e-9;
 }
 
 class PrizeResult {
@@ -33,6 +38,12 @@ class PrizeResult {
 
 /// Splits the prize pool according to the percentage table.
 ///
+/// * With [PrizeConfig.byPoints] and [points] (player id → match points, only
+///   for players outside the top cut), paid places held by players on the same
+///   points pool their amounts and share them equally; a unit that can't be
+///   split goes to the better tiebreakers. Only paid places pool: a group that
+///   runs past the last paid place shares what its paid places hold.
+///
 /// * Pool = entry fee × players + extra; the house cut comes off the top.
 /// * With [PrizeConfig.splitTies], places that share a bracket group (3-4,
 ///   5-8...) get the average of the group's percentages, so semifinal losers
@@ -40,7 +51,7 @@ class PrizeResult {
 /// * Amounts are multiples of [PrizeConfig.step] (1 = whole packs). Floors
 ///   first, then hands out the remaining steps by largest remainder; a tie
 ///   group only receives an extra step if every member can get one.
-PrizeResult computePrizes(PrizeConfig c, int players, {List<Placement>? placements}) {
+PrizeResult computePrizes(PrizeConfig c, int players, {List<Placement>? placements, Map<String, int>? points}) {
   final gross = c.entryFee * players + c.extra;
   final house = gross * c.houseCut / 100;
   final net = (gross - house).clamp(0, double.infinity).toDouble();
@@ -114,6 +125,29 @@ PrizeResult computePrizes(PrizeConfig c, int players, {List<Placement>? placemen
     }
   }
 
+  if (c.byPoints && points != null && placements != null) {
+    var k = 0;
+    while (k < count && k < placements.length) {
+      final pts = points[placements[k].playerId];
+      var end = k + 1;
+      if (pts != null) {
+        while (end < count && end < placements.length && points[placements[end].playerId] == pts) {
+          end++;
+        }
+      }
+      if (end - k > 1) {
+        final n = end - k;
+        final pool = [for (var i = k; i < end; i++) units[i]].fold<int>(0, (a, b) => a + b);
+        final pct = [for (var i = k; i < end; i++) eff[i]].fold<double>(0, (a, b) => a + b) / n;
+        for (var i = k; i < end; i++) {
+          units[i] = pool ~/ n + (i - k < pool % n ? 1 : 0);
+          eff[i] = pct;
+        }
+      }
+      k = end;
+    }
+  }
+
   final lines = <PrizeLine>[];
   for (var k = 0; k < count; k++) {
     final amount = double.parse((units[k] * step).toStringAsFixed(2));
@@ -137,6 +171,64 @@ PrizeResult computePrizes(PrizeConfig c, int players, {List<Placement>? placemen
     pctSum,
     lines,
   );
+}
+
+/// The tournament's prize table as the players get it: placements, the
+/// points pooling ([PrizeConfig.byPoints]) and the host's manual amounts.
+PrizeResult tournamentPrizes(Tournament t) {
+  final placements = finalPlacements(t);
+  Map<String, int>? points;
+  if (t.prizes.byPoints && t.format != TFormat.elimination) {
+    // Bracket places come from the bracket, not from Swiss points.
+    final inCut = <String>{
+      for (final r in t.topRoundsList)
+        for (final m in r.matches) ...[m.p1, if (m.p2 != null) m.p2!],
+      if (t.topRoundsList.isEmpty && effectiveTopCut(t) > 0) ...topCutQualifiers(t),
+    };
+    points = {
+      for (final s in computeStandings(t))
+        if (!inCut.contains(s.player.id)) s.player.id: s.points,
+    };
+  }
+  final res = computePrizes(t.prizes, t.players.length, placements: placements, points: points);
+  return applyManualPrizes(res, t.prizes.manual, placements);
+}
+
+/// Puts the host's hand-set amounts over [res]. A player with a manual
+/// amount but no line gets one at their place. Totals follow the new amounts,
+/// so [PrizeResult.leftover] goes negative when more than the pool is given.
+PrizeResult applyManualPrizes(PrizeResult res, Map<String, double> manual, List<Placement> placements) {
+  if (manual.isEmpty) return res;
+  final lines = [
+    for (final l in res.lines)
+      l.playerId != null && manual.containsKey(l.playerId)
+          ? PrizeLine(l.place, l.label, l.playerId, l.percent, manual[l.playerId]!, l.calculated)
+          : l,
+  ];
+  final have = {for (final l in lines) l.playerId};
+  for (final p in placements) {
+    final v = manual[p.playerId];
+    if (v == null || have.contains(p.playerId)) continue;
+    lines.add(PrizeLine(p.place, p.label, p.playerId, 0, v, 0));
+  }
+  lines.sort((a, b) => a.place.compareTo(b.place));
+  final distributed = double.parse(lines.fold<double>(0, (a, l) => a + l.amount).toStringAsFixed(2));
+  return PrizeResult(
+    res.gross,
+    res.houseAmount,
+    res.net,
+    distributed,
+    double.parse((res.net - distributed).toStringAsFixed(2)),
+    res.percentSum,
+    lines,
+  );
+}
+
+/// How far the hand-set amounts are from what the table hands out:
+/// > 0 still to give, < 0 more than the table gives. 0 without changes.
+double prizeImbalance(PrizeResult res) {
+  final calc = res.lines.fold<double>(0, (a, l) => a + l.calculated);
+  return double.parse((calc - res.distributed).toStringAsFixed(2));
 }
 
 /// Ready-made percentage tables. The UI names them (e.g. "Top 2 · 65/35").

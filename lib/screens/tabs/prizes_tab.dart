@@ -23,6 +23,7 @@ class PrizesTab extends StatefulWidget {
 class _PrizesTabState extends State<PrizesTab> {
   late PrizeConfig c;
   int _manualPlayers = 16;
+  bool _adjusting = false; // the host is setting amounts by hand
 
   @override
   void initState() {
@@ -51,8 +52,7 @@ class _PrizesTabState extends State<PrizesTab> {
     final t = widget.t;
     if (t != null) context.watch<AppState>();
     final players = t?.players.length ?? _manualPlayers;
-    final placements = t == null ? null : finalPlacements(t);
-    final res = computePrizes(c, players, placements: placements);
+    final res = t == null ? computePrizes(c, players) : tournamentPrizes(t);
     final official = t != null && t.finished;
 
     return ListView(
@@ -139,6 +139,19 @@ class _PrizesTabState extends State<PrizesTab> {
                     },
                   ),
                 ),
+                if (t != null && t.format != TFormat.elimination)
+                  SettingRow(
+                    title: S.t.byPoints,
+                    subtitle: S.t.byPointsExplain,
+                    child: Switch(
+                      key: const ValueKey('prize-by-points'),
+                      value: c.byPoints,
+                      onChanged: (v) {
+                        c.byPoints = v;
+                        _changed();
+                      },
+                    ),
+                  ),
                 if (c.isMoney)
                   SettingRow(
                     title: S.t.rounding,
@@ -249,60 +262,64 @@ class _PrizesTabState extends State<PrizesTab> {
         SizedBox(height: 10),
 
         // ---- table
-        Card(
-          child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 6),
-            child: Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(14, 6, 14, 6),
-                  child: Row(
-                    children: [
-                      SizedBox(width: 44, child: Text(S.t.colPlace, style: _head)),
-                      Expanded(child: Text(S.t.colPlayer, style: _head)),
-                      SizedBox(
-                        width: 98,
-                        child: Text(S.t.colPercent, textAlign: TextAlign.center, style: _head),
-                      ),
-                      SizedBox(
-                        width: 74,
-                        child: Text(S.t.colAmount, textAlign: TextAlign.end, style: _head),
-                      ),
-                    ],
+        if (t != null) _adjustBar(res, t),
+        if (t != null && _adjusting)
+          _adjustTable(res, t)
+        else
+          Card(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(14, 6, 14, 6),
+                    child: Row(
+                      children: [
+                        SizedBox(width: 44, child: Text(S.t.colPlace, style: _head)),
+                        Expanded(child: Text(S.t.colPlayer, style: _head)),
+                        SizedBox(
+                          width: 98,
+                          child: Text(S.t.colPercent, textAlign: TextAlign.center, style: _head),
+                        ),
+                        SizedBox(
+                          width: 74,
+                          child: Text(S.t.colAmount, textAlign: TextAlign.end, style: _head),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                for (final l in res.lines) _line(l, t),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(8, 4, 8, 4),
-                  child: Row(
-                    children: [
-                      TextButton.icon(
-                        onPressed: () {
-                          c.percents = [...c.percents, 0];
-                          _changed();
-                        },
-                        icon: Icon(Icons.add, size: 18),
-                        label: Text(S.t.place),
-                      ),
-                      if (c.percents.length > 1)
+                  for (final l in res.lines) _line(l, t),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(8, 4, 8, 4),
+                    child: Row(
+                      children: [
                         TextButton.icon(
                           onPressed: () {
-                            c.percents = c.percents.sublist(0, c.percents.length - 1);
+                            c.percents = [...c.percents, 0];
                             _changed();
                           },
-                          icon: Icon(Icons.remove, size: 18),
+                          icon: Icon(Icons.add, size: 18),
                           label: Text(S.t.place),
                         ),
-                      Spacer(),
-                      if (res.leftover > 0)
-                        Text(S.t.notHandedOut(money(res.leftover)), style: TextStyle(color: Z.muted, fontSize: 12.5)),
-                    ],
+                        if (c.percents.length > 1)
+                          TextButton.icon(
+                            onPressed: () {
+                              c.percents = c.percents.sublist(0, c.percents.length - 1);
+                              _changed();
+                            },
+                            icon: Icon(Icons.remove, size: 18),
+                            label: Text(S.t.place),
+                          ),
+                        Spacer(),
+                        if (res.leftover > 0)
+                          Text(S.t.notHandedOut(money(res.leftover)), style: TextStyle(color: Z.muted, fontSize: 12.5)),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
         SizedBox(height: 10),
         Text(
           t == null
@@ -382,13 +399,189 @@ class _PrizesTabState extends State<PrizesTab> {
           ),
           SizedBox(
             width: 74,
-            child: Text(
-              money(l.amount),
-              textAlign: TextAlign.end,
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, fontFeatures: Z.tabular),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  money(l.amount),
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15.5,
+                    fontFeatures: Z.tabular,
+                    color: l.adjusted ? Z.amber : null,
+                  ),
+                ),
+                if (l.adjusted)
+                  Text(
+                    S.t.wasAmount(money(l.calculated)),
+                    style: TextStyle(fontSize: 11, color: Z.muted, fontFeatures: Z.tabular),
+                  ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------- manual amounts
+
+  /// Above the table: enter / leave hand-setting, undo it, and the balance.
+  Widget _adjustBar(PrizeResult res, Tournament t) {
+    final edited = c.manual.isNotEmpty;
+    // Against what the calculated table hands out (money rounding can leave a
+    // remainder): > 0 still to give, < 0 more than the pool.
+    final diff = prizeImbalance(res);
+    final balanced = diff.abs() < 1e-9;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              FilledButton.tonalIcon(
+                key: const ValueKey('prize-adjust'),
+                onPressed: () => setState(() => _adjusting = !_adjusting),
+                icon: Icon(_adjusting ? Icons.check_rounded : Icons.tune_rounded, size: 18),
+                label: Text(_adjusting ? S.t.adjustDone : S.t.adjustByHand),
+              ),
+              if (edited)
+                TextButton.icon(
+                  key: const ValueKey('prize-reset'),
+                  onPressed: () {
+                    c.manual.clear();
+                    _changed();
+                  },
+                  icon: const Icon(Icons.undo_rounded, size: 18),
+                  label: Text(S.t.adjustReset),
+                ),
+            ],
+          ),
+          if (_adjusting || edited)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: (balanced ? Z.win : Z.danger).withValues(alpha: .14),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                key: const ValueKey('prize-balance'),
+                balanced
+                    ? S.t.adjustBalanced(money(res.distributed))
+                    : diff > 0
+                    ? S.t.adjustLeft(money(diff))
+                    : S.t.adjustOver(money(-diff)),
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: balanced ? Z.win : Z.danger,
+                  fontFeatures: Z.tabular,
+                ),
+              ),
+            ),
+          if (_adjusting)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(S.t.adjustHint, style: TextStyle(color: Z.muted, fontSize: 12.5)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Every player, in final order, with − / + on their amount.
+  Widget _adjustTable(PrizeResult res, Tournament t) {
+    final byId = {for (final l in res.lines) l.playerId: l};
+    final step = c.step <= 0 ? 1.0 : c.step;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          children: [
+            for (final p in finalPlacements(t))
+              Builder(
+                builder: (_) {
+                  final l = byId[p.playerId];
+                  final amount = l?.amount ?? 0;
+                  final calc = l?.calculated ?? 0;
+                  void set(double v) {
+                    v = double.parse(v.clamp(0, double.infinity).toStringAsFixed(2));
+                    if ((v - calc).abs() < 1e-9) {
+                      c.manual.remove(p.playerId);
+                    } else {
+                      c.manual[p.playerId] = v;
+                    }
+                    _changed();
+                  }
+
+                  final changed = (amount - calc).abs() > 1e-9;
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 2, 6, 2),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 34,
+                          child: Text(
+                            p.label,
+                            style: TextStyle(fontWeight: FontWeight.w700, color: Z.muted, fontFeatures: Z.tabular),
+                          ),
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t.nameOf(p.playerId),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                              if (changed)
+                                Text(
+                                  S.t.wasAmount(money(calc)),
+                                  style: TextStyle(fontSize: 11.5, color: Z.muted, fontFeatures: Z.tabular),
+                                ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          key: ValueKey('adj-minus-${p.playerId}'),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: amount <= 0 ? null : () => set(amount - step),
+                          icon: const Icon(Icons.remove_circle_outline),
+                        ),
+                        SizedBox(
+                          width: 62,
+                          child: Text(
+                            money(amount),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: Z.tabular,
+                              color: changed ? Z.amber : (amount > 0 ? Z.text : Z.muted),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          key: ValueKey('adj-plus-${p.playerId}'),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => set(amount + step),
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
       ),
     );
   }
