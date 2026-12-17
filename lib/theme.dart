@@ -415,7 +415,10 @@ class _NeonPainter extends CustomPainter {
         ..shader = RadialGradient(
           center: const Alignment(-1, -1),
           radius: 1.3,
-          colors: [const Color(0xFF39E6FF).withValues(alpha: light ? .16 : .14), const Color(0x0039E6FF)],
+          colors: [
+            const Color(0xFF39E6FF).withValues(alpha: light ? .16 : .14),
+            const Color(0x0039E6FF),
+          ],
         ).createShader(rect),
     );
     canvas.drawRect(
@@ -424,7 +427,10 @@ class _NeonPainter extends CustomPainter {
         ..shader = RadialGradient(
           center: const Alignment(1, 1),
           radius: 1.1,
-          colors: [const Color(0xFFFF5BD6).withValues(alpha: light ? .10 : .11), const Color(0x00FF5BD6)],
+          colors: [
+            const Color(0xFFFF5BD6).withValues(alpha: light ? .10 : .11),
+            const Color(0x00FF5BD6),
+          ],
         ).createShader(rect),
     );
     // A tile of linked nodes, repeated: the "network".

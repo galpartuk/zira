@@ -90,7 +90,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(420, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final app = AppState();
-    final t = Tournament(name: 'T', players: [for (var i = 0; i < 3; i++) Player(id: 'p$i', name: 'P$i')]);
+    final t = Tournament(
+      name: 'T',
+      players: [for (var i = 0; i < 3; i++) Player(id: 'p$i', name: 'P$i')],
+    );
     app.tournaments.add(t);
     app.start(t);
     final bye = openBye(t)!;
@@ -122,7 +125,10 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(420, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final app = AppState();
-    final t = Tournament(name: 'T', players: [for (var i = 0; i < 4; i++) Player(id: 'p$i', name: 'P$i')]);
+    final t = Tournament(
+      name: 'T',
+      players: [for (var i = 0; i < 4; i++) Player(id: 'p$i', name: 'P$i')],
+    );
     app.tournaments.add(t);
     app.start(t);
     await tester.pumpWidget(host(app, () => Scaffold(body: PlayersTab(t: t))));
@@ -140,7 +146,13 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(420, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final app = AppState();
-    final t = Tournament(name: 'T', players: [Player(id: 'a', name: 'Ann'), Player(id: 'b', name: 'Bob')]);
+    final t = Tournament(
+      name: 'T',
+      players: [
+        Player(id: 'a', name: 'Ann'),
+        Player(id: 'b', name: 'Bob'),
+      ],
+    );
     app.tournaments.add(t);
     app.start(t);
     await tester.pumpWidget(host(app, () => Scaffold(body: PlayersTab(t: t))));

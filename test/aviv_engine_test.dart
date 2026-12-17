@@ -187,7 +187,13 @@ void lateBye() {
   });
 
   test('a draft round is re-paired, not missed', () {
-    final t = Tournament(name: 'T', players: [Player(id: 'a', name: 'A'), Player(id: 'b', name: 'B')]);
+    final t = Tournament(
+      name: 'T',
+      players: [
+        Player(id: 'a', name: 'A'),
+        Player(id: 'b', name: 'B'),
+      ],
+    );
     t.rounds.add(pairSwissRound(t)..published = false);
     final late = Player(id: 'late', name: 'Late');
     t.addPlayer(late);

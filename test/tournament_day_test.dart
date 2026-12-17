@@ -14,8 +14,10 @@ import 'package:zira/widgets/round_timer.dart';
 
 import 'aviv_ui_test.dart' show host;
 
-Tournament four() =>
-    Tournament(name: 'T', players: [for (var i = 0; i < 4; i++) Player(id: 'p$i', name: 'P$i')]);
+Tournament four() => Tournament(
+  name: 'T',
+  players: [for (var i = 0; i < 4; i++) Player(id: 'p$i', name: 'P$i')],
+);
 
 void main() {
   setUp(() {
