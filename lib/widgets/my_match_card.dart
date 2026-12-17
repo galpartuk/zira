@@ -46,6 +46,7 @@ String? provenanceText(Tournament t, Match m, {required String? viewerUid}) {
   if (by == null || m.result == null) return null;
   if (by == 'host') return S.t.byHost;
   if (by == 'dispute') return S.t.byDispute;
+  if (by == agreedBy) return S.t.awaitingHost;
   final uid = by.substring(2);
   final reporter = t.players.where((p) => p.uid == uid).firstOrNull;
   if (reporter == null) return null;

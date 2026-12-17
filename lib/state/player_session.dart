@@ -111,6 +111,24 @@ class PlayerSession extends ChangeNotifier {
   bool failed = false;
   EntryStatus? myStatus;
   List<Claim> _claims = [];
+
+  Tournament? _viewOf;
+  List<Claim>? _viewClaims;
+  Tournament? _view;
+
+  /// What the player screens show: [t] plus results the players already agreed
+  /// on that the host's phone hasn't recorded yet ([withAgreedResults]).
+  Tournament? get view {
+    final base = t;
+    if (base == null) return null;
+    if (!identical(base, _viewOf) || !identical(_claims, _viewClaims)) {
+      _viewOf = base;
+      _viewClaims = _claims;
+      _view = withAgreedResults(base, _claims);
+    }
+    return _view;
+  }
+
   final _subs = <StreamSubscription>[];
 
   PlayerSession(this.db, this.tid, this.uid) {

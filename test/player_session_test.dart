@@ -94,6 +94,21 @@ void main() {
     s.dispose();
   });
 
+  test('view shows an agreed result before the host records it', () async {
+    final db = await hosted();
+    const r = MatchResult(Outcome.p1, 2, 0);
+    for (final uid in ['alice', 'bob']) {
+      await db.doc('tournaments/t1/claims/m1_$uid').set(Claim(matchId: 'm1', uid: uid, result: r, atMs: 1).toJson());
+    }
+    final s = PlayerSession(db, 't1', 'alice'); // a member's phone (members may read all claims)
+    await pumpEventQueue();
+    expect(s.t!.currentRound!.matches.first.result, isNull, reason: 'the host has not recorded it');
+    final m = s.view!.currentRound!.matches.first;
+    expect(sameResult(m.result!, r), isTrue);
+    expect(m.by, agreedBy);
+    s.dispose();
+  });
+
   test('a deleted tournament is reported as gone', () async {
     final db = await hosted();
     final s = PlayerSession(db, 't1', 'alice');

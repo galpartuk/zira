@@ -38,7 +38,8 @@ class _PlayerView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<PlayerSession>();
-    final t = s.t;
+    // Shown with results the players agreed on, before the host records them.
+    final t = s.view;
     if (s.gone) {
       return Scaffold(
         appBar: AppBar(),
@@ -336,9 +337,20 @@ class _PairingCard extends StatelessWidget {
             ),
             if (res != null) ...[
               const SizedBox(width: 10),
-              Text(
-                S.t.scoreText(res, bestOf: bestOf),
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Z.muted, fontFeatures: Z.tabular),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    S.t.scoreText(res, bestOf: bestOf),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: Z.muted,
+                      fontFeatures: Z.tabular,
+                    ),
+                  ),
+                  if (m.by == agreedBy) Text(S.t.awaitingHost, style: TextStyle(fontSize: 11.5, color: Z.amber)),
+                ],
               ),
             ],
           ],

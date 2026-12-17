@@ -99,4 +99,12 @@ void main() {
     expect(find.text(S.t.savedOffline), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
+
+  test('a result shown before the host records it says so', () {
+    final t = live();
+    final m = t.rounds.first.matches.first
+      ..result = MatchResult(Outcome.p1, 2, 0)
+      ..by = agreedBy;
+    expect(provenanceText(t, m, viewerUid: 'alex'), S.t.awaitingHost);
+  });
 }

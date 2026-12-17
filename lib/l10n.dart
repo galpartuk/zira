@@ -656,6 +656,7 @@ class S {
     'שניכם דיווחו אותה תוצאה. הטלפון של ההוסט ירשום אותה עוד רגע.',
   );
   String get confirmedToast => _('Confirmed', 'אושר');
+  String get awaitingHost => _('Awaiting the host', 'ממתין לרישום אצל ההוסט');
   String get savedOffline => _('Saved. It will be sent when the connection is back.', 'נשמר. יישלח כשהחיבור יחזור.');
   String get notSent => _('Not sent. Check the connection and try again.', 'לא נשלח. בדקו את החיבור ונסו שוב.');
   String get tableCaption => _('TABLE', 'שולחן');
