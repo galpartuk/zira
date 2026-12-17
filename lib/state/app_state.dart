@@ -237,10 +237,10 @@ class AppState extends ChangeNotifier {
   void setResult(Tournament t, Match m, MatchResult? r, {String by = 'host'}) {
     if (roundOf(t, m)?.published == false) return; // drafts can't be scored
     // Clearing a reported result on purpose is remembered ('x') so the old
-    // reports aren't applied again.
-    final reported = m.by != null && (m.by!.startsWith('c:') || m.by!.startsWith('g:') || m.by!.startsWith('p:'));
+    // reports aren't applied again, also after the host changed it first.
+    final reported = hadReports(m.by);
     m.result = r;
-    m.by = r != null ? by : (reported ? 'x' : null);
+    m.by = r == null ? (reported ? 'x' : null) : (by == 'host' && reported ? hostOverReport : by);
     changed();
   }
 

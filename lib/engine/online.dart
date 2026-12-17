@@ -76,6 +76,22 @@ ClaimState resolveClaims(Tournament t, Match m, Iterable<Claim> claims) {
 /// phone recorded it (only ever in a player's view, never stored).
 const agreedBy = 'agreed';
 
+/// `Match.by` for a result the host put in over players' reports (or over a
+/// cleared one): shown as the host's, but clearing it must give `'x'`, or the
+/// old reports would come back.
+const hostOverReport = 'hr';
+
+/// Whether players' reports stand behind [by], so clearing it must be
+/// remembered (`'x'`) instead of reopening the match to the old reports.
+bool hadReports(String? by) =>
+    by != null &&
+    (by.startsWith('c:') ||
+        by.startsWith('g:') ||
+        by.startsWith('p:') ||
+        by == 'dispute' ||
+        by == 'x' ||
+        by == hostOverReport);
+
 /// A player's view of [t]: matches of the current published round that the
 /// players already agreed on ([resolveClaims] = [Confirmed]) show that result
 /// before the host's phone records it. Matches with a result, byes and
@@ -102,12 +118,21 @@ Tournament withAgreedResults(Tournament t, Iterable<Claim> claims) {
   return copy;
 }
 
-/// The host's event that is running now (started, not finished), or null.
-/// With several, the most recently created one.
-Tournament? runningEvent(Iterable<Tournament> hosted) {
+/// An event with no new round for this long was left unfinished, not running.
+const staleAfter = Duration(hours: 12);
+
+/// The host's event that is running now (started, not finished, touched in the
+/// last [staleAfter]), or null. With several, the most recently created one.
+Tournament? runningEvent(Iterable<Tournament> hosted, {DateTime? now}) {
+  final cutoff = (now ?? DateTime.now()).subtract(staleAfter).millisecondsSinceEpoch;
   Tournament? best;
   for (final t in hosted) {
     if (!t.started || t.finished) continue;
+    var last = t.created.millisecondsSinceEpoch;
+    for (final r in t.rounds) {
+      if ((r.sentMs ?? 0) > last) last = r.sentMs!;
+    }
+    if (last < cutoff) continue;
     if (best == null || t.created.isAfter(best.created)) best = t;
   }
   return best;

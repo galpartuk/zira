@@ -173,6 +173,8 @@ void main() {
     expect(provenanceText(t, m, viewerUid: 'u0'), 'Recorded by the host');
     m.by = 'dispute';
     expect(provenanceText(t, m, viewerUid: 'u0'), 'Disputed — decided by the host');
+    m.by = hostOverReport;
+    expect(provenanceText(t, m, viewerUid: 'u0'), 'Recorded by the host');
   });
 
   test('confirmed claims record who reported first', () async {

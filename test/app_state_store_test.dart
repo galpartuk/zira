@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zira/engine/models.dart';
+import 'package:zira/engine/online.dart';
 import 'package:zira/state/app_state.dart';
 
 class MemStore implements TournamentStore {
@@ -112,5 +113,51 @@ void main() {
     final t = Tournament(name: 'T', autoRounds: true);
     expect(Tournament.fromJson(t.toJson()).autoRounds, isTrue);
     expect(Tournament.fromJson(Tournament(name: 'T').toJson()).autoRounds, isFalse);
+  });
+
+  group('clearing a result keeps reports from coming back', () {
+    Future<(AppState, Tournament, Match)> setup() async {
+      final app = AppState(store: MemStore());
+      await app.load();
+      final t = four();
+      app.add(t);
+      app.start(t);
+      return (app, t, t.rounds.single.matches.first);
+    }
+
+    test('reported, host edits, host clears → stays cleared (x)', () async {
+      final (app, t, m) = await setup();
+      app.setResult(t, m, const MatchResult(Outcome.p1, 2, 1), by: 'c:u0');
+      app.setResult(t, m, const MatchResult(Outcome.p1, 2, 0));
+      expect(m.by, hostOverReport);
+      app.setResult(t, m, null);
+      expect(m.result, isNull);
+      expect(m.by, 'x');
+    });
+
+    test('host decides a dispute, then clears it → x', () async {
+      final (app, t, m) = await setup();
+      app.setResult(t, m, const MatchResult(Outcome.p1, 2, 1), by: 'dispute');
+      app.setResult(t, m, null);
+      expect(m.by, 'x');
+    });
+
+    test('host enters over a cleared report, then clears again → still x', () async {
+      final (app, t, m) = await setup();
+      app.setResult(t, m, const MatchResult(Outcome.p1, 2, 1), by: 'c:u0');
+      app.setResult(t, m, null);
+      app.setResult(t, m, const MatchResult(Outcome.p2, 0, 2));
+      expect(m.by, hostOverReport);
+      app.setResult(t, m, null);
+      expect(m.by, 'x');
+    });
+
+    test('a host-only result cleared → empty, players may still report', () async {
+      final (app, t, m) = await setup();
+      app.setResult(t, m, const MatchResult(Outcome.p1, 2, 0));
+      expect(m.by, 'host');
+      app.setResult(t, m, null);
+      expect(m.by, isNull);
+    });
   });
 }

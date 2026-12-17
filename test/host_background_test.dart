@@ -59,6 +59,18 @@ void main() {
     expect(runningEvent([event('A', started: false), event('C')])!.name, 'C');
   });
 
+  test('runningEvent: an event left untouched for over 12 hours is not running', () {
+    final now = DateTime(2026, 12, 17, 20);
+    final old = event('Old');
+    final stale = Tournament.fromJson({
+      ...old.toJson(),
+      'created': now.subtract(const Duration(days: 2)).millisecondsSinceEpoch,
+    });
+    expect(runningEvent([stale], now: now), isNull);
+    stale.rounds.last.sentMs = now.subtract(const Duration(hours: 1)).millisecondsSinceEpoch;
+    expect(runningEvent([stale], now: now)!.name, 'Old', reason: 'a round sent an hour ago = still running');
+  });
+
   test('starts when an event starts, stops when it finishes', () async {
     final t = event('Friday', started: false);
     final app = await appWith([t]);

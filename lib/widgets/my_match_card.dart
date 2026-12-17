@@ -44,7 +44,7 @@ String myResultText(MatchResult r, bool iAmP1) {
 String? provenanceText(Tournament t, Match m, {required String? viewerUid}) {
   final by = m.by;
   if (by == null || m.result == null) return null;
-  if (by == 'host') return S.t.byHost;
+  if (by == 'host' || by == hostOverReport) return S.t.byHost;
   if (by == 'dispute') return S.t.byDispute;
   if (by == agreedBy) return S.t.awaitingHost;
   final uid = by.substring(2);
