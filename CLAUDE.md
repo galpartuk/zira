@@ -13,6 +13,19 @@ Online since 1.4.0 (branch `feature/online-tournaments`, spec/plan in `docs/supe
 - `AppState` takes a `TournamentStore`: `PrefsStore` (tests, offline `ZiraApp()`), `CloudStore` once signed in
   (`CloudGate` in lib/state/session.dart attaches it and migrates old local tournaments once per uid).
 - Rounds made online are drafts (`Round.published == false`) until the host taps "Send to players".
+- **Results without the host (1.12.0):** players' screens show results both players agreed on before the host's
+  phone records them: `withAgreedResults` (lib/engine/online.dart) overlays them in `PlayerSession.view` with
+  `Match.by == 'agreed'` ("Awaiting the host"); never stored. `Match.by` values: `c:/g:/p:<uid>` reported,
+  `host`, `hr` (host result over reports), `dispute`, `x` (host cleared a reported result: reports never
+  re-apply). Clearing `hr`/`dispute`/reported → `x`; clearing a plain `host` result → null.
+- **Host background service (Android):** `HostBackground` (lib/state/host_background.dart) runs a foreground
+  service (`ForegroundRunner`, flutter_foreground_task 11, type dataSync, manifest `stopWithTask=true`) while
+  `runningEvent` exists: started, not finished, touched (created / round sent) in the last 12h. No TaskHandler:
+  the service only keeps the process (and HostSync's listeners) alive. Never set
+  `ForegroundTaskOptions.stopWithTask: true` (it stops the service on every screen lock). Android 15 caps dataSync
+  at 6h/day. **Play release needs the foreground-service declaration** in Play Console (App content →
+  Foreground service permissions: dataSync, with a short video of the hosting notification); the plugin also
+  adds `RECEIVE_BOOT_COMPLETED` (inert, autoRunOnBoot off).
 - Security rules: `firestore.rules`, tests `cd firebase && npm test` (needs JDK 21: portable one in
   `C:\Users\Owner\tools\jdk-21.0.13+9`, set JAVA_HOME/PATH for the command). Deploy:
   `firebase deploy --only firestore:rules --project tcg-arena-app`. Firebase CLI 15.36 is global (v13 is broken on Node 22).
