@@ -91,4 +91,4 @@ Online since 1.4.0 (branch `feature/online-tournaments`, spec/plan in `docs/supe
 - Line endings: `.gitattributes` stores text as LF; `.editorconfig` sets the editor defaults.
 - After a plugin update, a Gradle error like `Unresolved reference` inside a plugin (seen with firebase_auth 7.2,
   which moved from Java to Kotlin) is a stale cache: `rm -rf build/<plugin>` and rebuild.
-- auto_commit: yes (from `.claude/project.json`) — commit each finished, verified task; never push unless asked.
+- auto_commit: yes (from `.claude/project.json`) — commit each finished, verified task, then push to GitHub (Gal, 2026-12-17: "you can always push to GitHub").
