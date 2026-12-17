@@ -32,7 +32,7 @@ Tournament event(String name, {bool started = true, bool finished = false}) {
       Player(id: 'b', name: 'B'),
     ],
   );
-  if (started)
+  if (started) {
     t.rounds.add(
       Round(
         number: 1,
@@ -40,6 +40,7 @@ Tournament event(String name, {bool started = true, bool finished = false}) {
         matches: [Match(id: 'm1', table: 1, p1: 'a', p2: 'b')],
       ),
     );
+  }
   return t..finished = finished;
 }
 
