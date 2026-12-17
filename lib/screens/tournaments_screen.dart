@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -16,6 +17,8 @@ import 'about_screen.dart';
 import 'account_sheet.dart';
 import 'create_tournament_screen.dart';
 import 'history_screen.dart';
+import '../state/join_link.dart';
+import '../widgets/qr_scan.dart';
 import 'join_screen.dart';
 import 'player_tournament_screen.dart';
 import 'sign_in_screen.dart';
@@ -35,9 +38,26 @@ class TournamentsScreen extends StatelessWidget {
           icon: Icons.lock_outline,
           title: S.t.signIn,
           body: S.t.signInNeeded,
-          action: FilledButton(
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SignInScreen())),
-            child: Text(S.t.signIn),
+          action: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SignInScreen())),
+                child: Text(S.t.signIn),
+              ),
+              // A player with the host's QR in front of them: scan first, sign in, and the
+              // tournaments list joins with the code (pendingJoinCode) right after.
+              if (!kIsWeb) ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const ValueKey('scan-qr-signed-out'),
+                  onPressed: () => _scanThenSignIn(context),
+                  icon: const Icon(Icons.qr_code_scanner_rounded),
+                  label: Text(S.t.scanToJoin),
+                ),
+              ],
+            ],
           ),
         ),
       );
@@ -47,6 +67,13 @@ class TournamentsScreen extends StatelessWidget {
         title: const BrandTitle(),
         actions: [
           const LangButton(),
+          if (auth != null && !kIsWeb)
+            IconButton(
+              key: const ValueKey('scan-qr-bar'),
+              tooltip: S.t.scanQr,
+              icon: const Icon(Icons.qr_code_scanner_rounded),
+              onPressed: () => _scanToJoin(context),
+            ),
           if (auth != null)
             IconButton(
               tooltip: S.t.account,
@@ -92,6 +119,19 @@ class TournamentsScreen extends StatelessWidget {
               itemBuilder: (c, i) => _TournamentCard(app.tournaments[i]),
             ),
     );
+  }
+
+  /// Scan from the top bar: the join card on the list takes the code and joins.
+  Future<void> _scanToJoin(BuildContext context) async {
+    final code = await scanJoinCode(context);
+    if (code != null) pendingJoinCode.value = code;
+  }
+
+  Future<void> _scanThenSignIn(BuildContext context) async {
+    final code = await scanJoinCode(context);
+    if (code == null || !context.mounted) return;
+    pendingJoinCode.value = code;
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const SignInScreen()));
   }
 
   void _create(BuildContext context) async {

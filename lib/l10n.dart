@@ -591,6 +591,7 @@ class S {
   String get requestSentTitle => _('Request sent', 'הבקשה נשלחה');
   String get requestSentBody => _('Waiting for the host to approve', 'ממתינים לאישור ההוסט');
   String get joiningTitle => _('Joining…', 'מצטרף…');
+  String get openingTournament => _('Entering the tournament…', 'נכנסים לטורניר…');
   String playersIn(int n) => _(n == 1 ? '1 player in' : '$n players in', n == 1 ? 'שחקן אחד בפנים' : '$n שחקנים בפנים');
   String get live => _('Live', 'חי');
   String get reconnecting => _('Reconnecting…', 'מתחבר מחדש…');
@@ -854,6 +855,8 @@ class S {
   String get minutesShort => _('min', 'דק׳');
   String get secondsShort => _('sec', 'שנ׳');
   String get scanQr => _('Scan QR', 'סריקת QR');
+  String get scanToJoin => _("Scan the host's QR", 'סריקת ה-QR של המארגן');
+  String get orTypeCode => _('or type the 6-character code', 'או הקלידו את הקוד בן 6 התווים');
   String get scanQrTitle => _('Scan the tournament QR', 'סריקת ה-QR של הטורניר');
   String get scanQrHint => _("Point the camera at the QR on the host's phone", 'כוונו את המצלמה ל-QR בטלפון של המארגן');
   String get scanNoCamera => _(

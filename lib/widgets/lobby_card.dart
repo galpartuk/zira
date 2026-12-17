@@ -4,15 +4,15 @@ import '../engine/models.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import 'join_qr.dart';
+import 'sprite_motion.dart';
 
 /// What a player sees while nothing is asked of them: "you're in", who else
-/// joined so far, and a pulse that shows the screen is live, not stuck.
+/// joined so far, and a hopping sprite that shows the screen is live, not stuck.
 class LobbyCard extends StatelessWidget {
   final Tournament t;
 
   /// The signed-in player's uid (their chip is highlighted).
   final String uid;
-  final IconData icon;
   final Color color;
   final String title;
   final String subtitle;
@@ -27,7 +27,6 @@ class LobbyCard extends StatelessWidget {
     super.key,
     required this.t,
     required this.uid,
-    required this.icon,
     required this.color,
     required this.title,
     required this.subtitle,
@@ -45,10 +44,8 @@ class LobbyCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Pulse(color: color, icon: icon),
-            ),
-            const SizedBox(height: 14),
+            const Center(child: SpriteMotion(size: 52)),
+            const SizedBox(height: 10),
             Text(
               title,
               textAlign: TextAlign.center,
@@ -154,63 +151,6 @@ mixin _Loop<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMixi
   void dispose() {
     loop.dispose();
     super.dispose();
-  }
-}
-
-/// An icon in a disc with rings rippling out of it.
-class Pulse extends StatefulWidget {
-  final Color color;
-  final IconData icon;
-  const Pulse({super.key, required this.color, required this.icon});
-
-  @override
-  State<Pulse> createState() => _PulseState();
-}
-
-class _PulseState extends State<Pulse> with SingleTickerProviderStateMixin, _Loop {
-  @override
-  Duration get period => const Duration(milliseconds: 2200);
-
-  @override
-  Widget build(BuildContext context) {
-    final c = widget.color;
-    return SizedBox(
-      width: 112,
-      height: 112,
-      child: AnimatedBuilder(
-        animation: loop,
-        builder: (_, child) => Stack(
-          alignment: Alignment.center,
-          children: [
-            for (final shift in const [0.0, .5])
-              Builder(
-                builder: (_) {
-                  final v = (loop.value + shift) % 1;
-                  return Container(
-                    width: 64 + 48 * v,
-                    height: 64 + 48 * v,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: c.withValues(alpha: .55 * (1 - v)), width: 2),
-                    ),
-                  );
-                },
-              ),
-            child!,
-          ],
-        ),
-        child: Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: c.withValues(alpha: .18),
-            border: Border.all(color: c),
-          ),
-          child: Icon(widget.icon, color: c, size: 34),
-        ),
-      ),
-    );
   }
 }
 

@@ -14,6 +14,7 @@ import '../widgets/common.dart';
 import '../widgets/lobby_card.dart';
 import '../widgets/my_match_card.dart';
 import '../widgets/round_timer.dart';
+import '../widgets/sprite_motion.dart';
 import '../widgets/time_notice.dart';
 import 'history_screen.dart';
 import 'tabs/bracket_tab.dart';
@@ -65,7 +66,19 @@ class _PlayerView extends StatelessWidget {
     if (t == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SpriteMotion(move: SpriteMove.roll, size: 56),
+              const SizedBox(height: 16),
+              Text(
+                S.t.openingTournament,
+                style: TextStyle(color: Z.muted, fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
       );
     }
     final r = t.currentRound;
@@ -189,7 +202,6 @@ class _MyMatchTab extends StatelessWidget {
       lobby = LobbyCard(
         t: t,
         uid: s.uid,
-        icon: Icons.hourglass_top_rounded,
         color: Z.accent,
         title: S.t.requestSentTitle,
         subtitle: S.t.requestSentBody,
@@ -199,7 +211,6 @@ class _MyMatchTab extends StatelessWidget {
       lobby = LobbyCard(
         t: t,
         uid: s.uid,
-        icon: Icons.sync_rounded,
         color: Z.blue,
         title: S.t.joiningTitle,
         subtitle: S.t.notInEventYet,
@@ -209,7 +220,6 @@ class _MyMatchTab extends StatelessWidget {
       lobby = LobbyCard(
         t: t,
         uid: s.uid,
-        icon: Icons.check_rounded,
         color: Z.win,
         title: S.t.youAreIn,
         subtitle: t.underway ? S.t.waitingNextRound : S.t.waitingHostStart,

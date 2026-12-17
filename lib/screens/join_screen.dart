@@ -159,9 +159,30 @@ class _JoinCardState extends State<JoinCard> {
                 Text(S.t.joinTournament, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(S.t.joinTournamentBody, style: TextStyle(color: Z.muted, fontSize: 13.5)),
             const SizedBox(height: 12),
+            // In the app the camera is the main way in (on the web the phone's own camera
+            // already opens the link, so the code is the way in there).
+            if (!kIsWeb) ...[
+              SizedBox(
+                height: 56,
+                child: FilledButton.icon(
+                  key: const ValueKey('scan-qr'),
+                  onPressed: _busy ? null : _scan,
+                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 26),
+                  label: Text(S.t.scanToJoin, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                S.t.orTypeCode,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Z.muted, fontSize: 13.5),
+              ),
+              const SizedBox(height: 8),
+            ] else ...[
+              Text(S.t.joinTournamentBody, style: TextStyle(color: Z.muted, fontSize: 13.5)),
+              const SizedBox(height: 12),
+            ],
             Row(
               children: [
                 Expanded(
@@ -178,21 +199,13 @@ class _JoinCardState extends State<JoinCard> {
                 const SizedBox(width: 10),
                 SizedBox(
                   height: 52,
-                  child: FilledButton(onPressed: _busy ? null : _join, child: Text(S.t.join)),
+                  // Secondary in the app (the scan button is the main one), main on the web.
+                  child: kIsWeb
+                      ? FilledButton(onPressed: _busy ? null : _join, child: Text(S.t.join))
+                      : OutlinedButton(onPressed: _busy ? null : _join, child: Text(S.t.join)),
                 ),
               ],
             ),
-            // In the app, the camera is right here (on the web the phone's own
-            // camera already opens the link).
-            if (!kIsWeb) ...[
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                key: const ValueKey('scan-qr'),
-                onPressed: _busy ? null : _scan,
-                icon: const Icon(Icons.qr_code_scanner_rounded),
-                label: Text(S.t.scanQr),
-              ),
-            ],
           ],
         ),
       ),

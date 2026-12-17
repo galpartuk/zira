@@ -39,7 +39,7 @@ void main() {
       MaterialApp(
         theme: buildTheme(),
         home: Scaffold(
-          body: LobbyCard(t: t, uid: 'ann', icon: Icons.check, color: Colors.green, title: 'in', subtitle: 'wait'),
+          body: LobbyCard(t: t, uid: 'ann', color: Colors.green, title: 'in', subtitle: 'wait'),
         ),
       ),
     );
@@ -63,7 +63,7 @@ void main() {
       MaterialApp(
         theme: buildTheme(),
         home: Scaffold(
-          body: LobbyCard(t: t, uid: 'ann', icon: Icons.check, color: Colors.green, title: 'in', subtitle: 'wait'),
+          body: LobbyCard(t: t, uid: 'ann', color: Colors.green, title: 'in', subtitle: 'wait'),
         ),
       ),
     );
