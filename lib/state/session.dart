@@ -8,6 +8,8 @@ import '../cloud/migrate_local.dart';
 import '../cloud/tournament_repo.dart';
 import '../l10n.dart';
 import 'app_state.dart';
+import 'foreground_runner.dart';
+import 'host_background.dart';
 import 'host_sync.dart';
 
 /// Lets toasts be shown from above the MaterialApp (the gate lives there so a
@@ -41,6 +43,7 @@ class _CloudGateState extends State<CloudGate> {
   late final AuthService _auth;
   String? _uid;
   HostSync? _sync;
+  HostBackground? _background;
 
   @override
   void initState() {
@@ -59,6 +62,8 @@ class _CloudGateState extends State<CloudGate> {
     _uid = uid;
     final app = context.read<AppState>();
     _sync?.dispose();
+    _background?.dispose();
+    _background = null;
     setState(() => _sync = null);
     if (uid == null) {
       app.detach();
@@ -80,6 +85,8 @@ class _CloudGateState extends State<CloudGate> {
     final sync = HostSync(db, app, uid)
       ..onNotice = (msg) => messengerKey.currentState?.showSnackBar(SnackBar(content: Text(msg)));
     setState(() => _sync = sync);
+    // Keep hosting with the screen locked while an event runs (Android).
+    _background = HostBackground(app, ForegroundRunner());
     if (moved > 0) {
       messengerKey.currentState?.showSnackBar(SnackBar(content: Text(S.t.migrated(moved))));
     }
@@ -89,6 +96,7 @@ class _CloudGateState extends State<CloudGate> {
   void dispose() {
     _auth.removeListener(_onAuth);
     _sync?.dispose();
+    _background?.dispose();
     super.dispose();
   }
 
