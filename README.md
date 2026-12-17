@@ -52,10 +52,11 @@ lib/screens/  Screens and tabs.   lib/tools/  Table tools.   lib/widgets/  Share
 
 ## Tests
 
-160+ automated tests: unit tests for the rules engine, widget tests for the host and player flows against an
+210+ automated tests: unit tests for the rules engine, widget tests for the host and player flows against an
 in-memory Firestore, and layout tests in both languages with the real font to catch overflow.
 
 ```bash
+dart format lib test tool        # line width 120, set in analysis_options.yaml
 flutter analyze lib test tool
 flutter test
 cd firebase && npm test          # security rules, needs the Firestore emulator (JDK 21)
@@ -71,6 +72,23 @@ flutter build web --release
 ```
 
 Release signing reads `android/key.properties`, which is not in the repository.
+
+## Deploy
+
+The backend is the Firebase project `tcg-arena-app` (Firestore + Auth). The web app is served by Firebase Hosting.
+
+```bash
+# security rules
+firebase deploy --only firestore:rules --project tcg-arena-app
+
+# web app (a clean build avoids a stale plugin registrant)
+rm -rf build/web .dart_tool/flutter_build
+flutter build web --release
+firebase deploy --only hosting --project tcg-arena-app
+```
+
+Android releases are built with `--split-per-abi`; every release raises `version:` in `pubspec.yaml` and
+`appVersion` in `lib/version.dart`.
 
 ## Author
 
