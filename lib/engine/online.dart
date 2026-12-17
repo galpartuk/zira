@@ -102,6 +102,17 @@ Tournament withAgreedResults(Tournament t, Iterable<Claim> claims) {
   return copy;
 }
 
+/// The host's event that is running now (started, not finished), or null.
+/// With several, the most recently created one.
+Tournament? runningEvent(Iterable<Tournament> hosted) {
+  Tournament? best;
+  for (final t in hosted) {
+    if (!t.started || t.finished) continue;
+    if (best == null || t.created.isAfter(best.created)) best = t;
+  }
+  return best;
+}
+
 enum EntryStatus { joined, requested, dropped, removed }
 
 class Entry {
