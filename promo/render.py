@@ -16,6 +16,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "out"
 FPS, DURATION = 30, 47
+OUTNAME = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == "video" else "duel-network-promo.mp4"
 
 
 def serve():
@@ -57,7 +58,7 @@ def main():
             ff.wait()
             subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(silent), "-i", str(ROOT / "work" / "music.wav"),
                             "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
-                            str(OUT / "duel-network-promo.mp4")], check=True)
+                            str(OUT / OUTNAME)], check=True)
         if errors:
             print("PAGE ERRORS:", errors)
         browser.close()

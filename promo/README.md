@@ -17,13 +17,14 @@ An ad for sharing on WhatsApp: 1080x1920, 30 fps, H.264 + AAC.
 python prep.py          # sprites, clips, screens, fonts -> work/  (needs tool/shots/out)
 python music.py         # original synth soundtrack -> work/music.wav
 python render.py stills 12 37.8   # check frames -> out/still_*.png
-python render.py video  # -> out/duel-network-promo.mp4
+python render.py video [name.mp4]  # -> out/duel-network-promo.mp4 (or the given name)
 ```
 `index.html?play` previews it live in a browser (serve this folder over http).
 
 ## Rights
 - Hagurumon-line sprites: Bandai Namco game art (local `digimon-up-sprites` rip): fan, non-commercial use only.
-  Shoutmon X4 and Beelstarmon are drawn in code here (pixel figures inspired by the characters).
+  Shoutmon X4: Digimon Story Super Xros Wars (DS) battle sprites; Beelstarmon: official model/art, pixelated by
+  `prep.py`. Both downloaded from wikimon.net. (v1 of the video used figures drawn in code instead.)
   Digimon are Bandai/Toei's: fine for a fan WhatsApp share, **not** for the Play Store listing video.
 - Player footage: Mixkit free licence (clips 100377, 100372, 100425).
 - Music: synthesised by `music.py`, no samples.

@@ -97,6 +97,7 @@ async function preload() {
   for (const c of CLIPS) for (let i = 1; i <= 60; i++) jobs.push(load(`clip${c}_${i}`, `work/clips/${c}/${String(i).padStart(3, '0')}.jpg`));
   for (const s of SCREENS) jobs.push(load(s[0], `work/screens/${s[0]}.png`));
   jobs.push(load('21_player_final', 'work/screens/21_player_final.png'));
+  for (const k of FIGHTERS) jobs.push(load(k, `work/sprites/${k}.png`));
   await Promise.all(jobs);
   await document.fonts.load('700 80px Barlow');
   await document.fonts.load('500 40px Rubik');
@@ -105,110 +106,18 @@ async function preload() {
   buildFighters();
 }
 
-// ---------- original pixel fighters (drawn here, not ripped) ----------
+// ---------- finals fighters: Shoutmon X4 (DS sprites) and Beelstarmon (pixelated official art) ----------
 const FIG = {};
-function pixelCanvas(w, h, draw) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); draw(g);
-  const d = g.getImageData(0, 0, w, h);
-  const a = d.data;
-  for (let i = 3; i < a.length; i += 4) a[i] = a[i] > 110 ? 255 : 0;
-  // 1px dark outline around the figure, like the game sprites
-  const src = new Uint8ClampedArray(a);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = (y * w + x) * 4; if (src[i + 3]) continue;
-    const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
-      const X = x + dx, Y = y + dy; return X >= 0 && Y >= 0 && X < w && Y < h && src[(Y * w + X) * 4 + 3];
-    });
-    if (n) { a[i] = 16; a[i + 1] = 12; a[i + 2] = 24; a[i + 3] = 255; }
-  }
-  g.putImageData(d, 0, 0);
-  return c;
-}
-function poly(g, color, pts) {
-  g.fillStyle = color; g.beginPath(); g.moveTo(pts[0], pts[1]);
-  for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
-  g.closePath(); g.fill();
-}
-function rect(g, color, x, y, w, h) { g.fillStyle = color; g.fillRect(x, y, w, h); }
-function circ(g, color, x, y, r) { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
-
-// Shoutmon X4: red rookie head with yellow V crest, armoured dark-blue body, drill wings, star sword.
-function drawX4(g, pose) {
-  g.save(); g.translate(18, 16);
-  // drill wings
-  poly(g, '#9aa6c2', [24, 30, 0, 2, 16, 34]); poly(g, '#6e7a98', [24, 30, 8, 14, 16, 34]);
-  poly(g, '#9aa6c2', [24, 36, -4, 26, 14, 42]); poly(g, '#6e7a98', [24, 36, 4, 31, 14, 42]);
-  // back arm
-  rect(g, '#2f3b58', 15, 36, 8, 12); rect(g, '#e2372c', 13, 46, 10, 9);
-  // legs
-  rect(g, '#2f3b58', 23, 56, 8, 18); rect(g, '#3d4b6e', 34, 56, 8, 18);
-  rect(g, '#e2372c', 20, 72, 13, 8); rect(g, '#e2372c', 33, 72, 14, 8);
-  rect(g, '#ffd23f', 24, 62, 6, 3); rect(g, '#ffd23f', 35, 62, 6, 3);
-  // torso
-  poly(g, '#3d4b6e', [19, 32, 47, 32, 44, 57, 22, 57]);
-  rect(g, '#e2372c', 21, 53, 24, 5);
-  // chest star
-  const sx = 33, sy = 43; g.fillStyle = '#ffd23f'; g.beginPath();
-  for (let i = 0; i < 10; i++) { const r = i % 2 ? 3 : 7, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(sx + r * Math.cos(a), sy + r * Math.sin(a)); }
-  g.closePath(); g.fill();
-  // shoulders
-  circ(g, '#ffd23f', 20, 33, 8); circ(g, '#4e5d86', 20, 33, 6.5); circ(g, '#ffd23f', 46, 33, 8); circ(g, '#4e5d86', 46, 33, 6.5);
-  // head
-  circ(g, '#e2372c', 35, 21, 10); rect(g, '#e2372c', 28, 21, 15, 9);
-  rect(g, '#ffffff', 34, 26, 9, 3); rect(g, '#1a1a1a', 34, 28, 9, 1);
-  rect(g, '#ffe066', 37, 17, 6, 4); rect(g, '#1a1a1a', 40, 18, 2, 2);
-  poly(g, '#ffd23f', [29, 15, 20, -2, 34, 12]); poly(g, '#ffd23f', [38, 12, 50, -3, 42, 16]);
-  // front arm + sword
-  let hx = 50, hy = 42, bx = 60, by = -12;
-  if (pose === 'slash') { hx = 52; hy = 44; bx = 92; by = 56; }
-  if (pose === 'win') { hx = 46; hy = 18; bx = 50, by = -16; }
-  rect(g, '#2f3b58', 44, 34, 8, 8);
-  // blade
-  const dx = bx - hx, dy = by - hy, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
-  poly(g, '#fff3b0', [hx + nx * 4, hy + ny * 4, bx, by, hx - nx * 4, hy - ny * 4]);
-  poly(g, '#ffc928', [hx + nx * 2, hy + ny * 2, bx, by, hx - nx * 4, hy - ny * 4]);
-  circ(g, '#e2372c', hx, hy, 4.5);
-  rect(g, '#e2372c', hx - 5, hy - 2, 10, 9);
-  g.restore();
-}
-
-// Beelstarmon: slim dark-armoured gunslinger with long hair, red visor and ragged cape.
-function drawBeel(g, pose) {
-  g.save(); g.translate(18, 16);
-  poly(g, '#3a1020', [26, 22, 4, 70, 12, 64, 14, 76, 22, 66, 28, 74, 30, 30]); // cape
-  poly(g, '#5b2a7a', [30, 10, 16, 50, 22, 46, 24, 56, 30, 44, 36, 14]);        // hair
-  // legs
-  rect(g, '#191924', 28, 50, 6, 24); rect(g, '#22222f', 36, 50, 6, 24);
-  rect(g, '#8a3bc4', 26, 70, 9, 9); rect(g, '#8a3bc4', 35, 70, 10, 9);
-  // body
-  poly(g, '#191924', [27, 26, 43, 26, 42, 52, 28, 52]);
-  rect(g, '#8a3bc4', 27, 40, 16, 3); rect(g, '#c9c9d6', 30, 41, 2, 1); rect(g, '#c9c9d6', 36, 41, 2, 1);
-  poly(g, '#8a3bc4', [27, 26, 33, 26, 30, 36]);
-  // back arm
-  rect(g, '#191924', 24, 28, 5, 16); rect(g, '#f1d3c2', 24, 43, 5, 4);
-  // head
-  circ(g, '#f1d3c2', 36, 17, 7); poly(g, '#5b2a7a', [28, 14, 34, 6, 44, 10, 42, 13, 32, 14]);
-  rect(g, '#ff2e55', 34, 15, 10, 3);
-  poly(g, '#5b2a7a', [33, 8, 30, 0, 37, 7]); // horn-ish hair spike
-  // front arm + pistol
-  if (pose === 'shoot') {
-    rect(g, '#191924', 40, 27, 16, 5); rect(g, '#f1d3c2', 55, 27, 4, 5);
-    rect(g, '#6f7585', 56, 24, 14, 5); rect(g, '#6f7585', 58, 28, 4, 6); rect(g, '#ff2e55', 68, 25, 2, 2);
-  } else {
-    rect(g, '#191924', 41, 28, 5, 16); rect(g, '#f1d3c2', 41, 43, 5, 4);
-    rect(g, '#6f7585', 42, 46, 4, 12);
-  }
-  g.restore();
-}
-
+const FIGHTERS = ['x4_stand', 'x4_attack', 'x4_hit', 'beel_stand', 'beel_shoot'];
 function buildFighters() {
-  for (const p of ['ready', 'slash', 'win']) FIG['x4_' + p] = pixelCanvas(120, 110, g => drawX4(g, p));
-  for (const p of ['stand', 'shoot']) FIG['beel_' + p] = pixelCanvas(110, 110, g => drawBeel(g, p));
+  FIG.x4_ready = IMG.x4_stand; FIG.x4_slash = IMG.x4_attack; FIG.x4_hit = IMG.x4_hit; FIG.x4_win = IMG.x4_stand;
+  FIG.beel_stand = IMG.beel_stand; FIG.beel_shoot = IMG.beel_shoot;
   for (const k of Object.keys(FIG)) WHITE['fig_' + k] = silhouette(FIG[k]);
   // block particles for Beelstarmon's deletion
-  const c = FIG.beel_stand, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-  FIG.blocks = [];
+  const img = FIG.beel_stand, c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  FIG.blocks = []; FIG.blocksW = c.width; FIG.blocksH = c.height;
   for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) {
     const i = (y * c.width + x) * 4;
     if (d[i + 3] > 0) FIG.blocks.push({ x, y, col: `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`, r: rnd(x * 31 + y * 7) });
@@ -485,7 +394,7 @@ function sPhones(t) {
   const bx = buddy[2] ? 170 : 910, by = 1905 + Math.abs(Math.sin(t * 5)) * -18;
   if (bk > 0) {
     const img = buddy[0] ? IMG[buddy[0]] : FIG.x4_win;
-    sprite(img, bx, by, buddy[1] * bk, !buddy[2]);
+    sprite(img, bx, by, (buddy[0] ? buddy[1] : 2.1) * bk, buddy[0] ? !buddy[2] : !!buddy[2]);
   }
   // caption
   const ca = eOut(seg(u, .15, .5)), co = i < SCREENS.length - 1 ? 1 - seg(u, 1.85, 2) : 1;
@@ -519,33 +428,33 @@ function sBattle(t) {
   ctx.globalAlpha = 1;
   text('TOP CUT  ·  FINALS', W / 2, 200, { size: 60, spacing: 12, color: C.amber, alpha: eOut(seg(t, 0, .4)) });
 
-  const floorY = 1390, SC = 6.2;
+  const floorY = 1390, SC = 4;
   // positions
   const inK = eOut(seg(t, 0, .6));
-  let xX = lerp(-200, 290, inK), xB = lerp(W + 200, 800, inK);
+  let xX = lerp(-300, 340, inK), xB = lerp(W + 300, 770, inK);
   const dash = eInOut(seg(t, 2.55, 2.85));
-  xX = lerp(xX, 640, dash);
+  xX = lerp(xX, 600, dash);
   const ret = eInOut(seg(t, 4.3, 4.9));
   xX = lerp(xX, W / 2, ret);
   // Beelstarmon
   const shootPhase = t > 1.1 && t < 2.3;
   const hitT = t - 2.8;
   if (hitT < 0) {
-    sprite(FIG[shootPhase ? 'beel_shoot' : 'beel_stand'], xB, floorY + Math.sin(t * 3) * 6, SC, true);
+    sprite(FIG[shootPhase ? 'beel_shoot' : 'beel_stand'], xB, floorY + Math.sin(t * 3) * 6, SC);
   } else {
     // flicker then break into data blocks
     const brk = seg(hitT, .45, 1.6);
     if (brk <= 0) {
       const on = Math.floor(hitT * 20) % 2;
-      sprite(FIG.beel_stand, xB + 20, floorY, SC, true);
-      sprite(WHITE.fig_beel_stand, xB + 20, floorY, SC, true, on ? .9 : .3);
+      sprite(FIG.beel_stand, xB + 20, floorY, SC);
+      sprite(WHITE.fig_beel_stand, xB + 20, floorY, SC, false, on ? .9 : .3);
     } else {
-      const c = FIG.beel_stand, ox = xB + 20 + c.width * SC / 2, oy = floorY - c.height * SC;
+      const c = { width: FIG.blocksW, height: FIG.blocksH }, ox = xB + 20 - c.width * SC / 2, oy = floorY - c.height * SC;
       ctx.save();
       for (const b of FIG.blocks) {
         const delay = (1 - b.y / c.height) * .35 + b.r * .2, p = clamp((brk - delay) / .6);
         if (p >= 1) continue;
-        const x = ox - b.x * SC - SC * 2 + p * (b.r - .3) * 300, y = oy + b.y * SC - p * p * 700 * (0.5 + b.r);
+        const x = ox + b.x * SC + p * (b.r - .3) * 300, y = oy + b.y * SC - p * p * 700 * (0.5 + b.r);
         ctx.globalAlpha = 1 - p; ctx.fillStyle = p > .15 ? (b.r > .5 ? '#c77dff' : '#ffffff') : b.col;
         ctx.fillRect(x, y, SC * 2, SC * 2);
       }
@@ -556,14 +465,15 @@ function sBattle(t) {
   for (let n = 0; n < 3; n++) {
     const t0 = 1.25 + n * .3, p = seg(t, t0, t0 + .28);
     if (p > 0 && p < 1) {
-      const bx = lerp(xB - 70 * SC / 1.4, xX + 120, p), by = floorY - 75 * SC + 18;
-      ctx.save(); ctx.fillStyle = '#ff2e55'; ctx.shadowColor = '#ff2e55'; ctx.shadowBlur = 30;
-      ctx.fillRect(bx - 50, by - 6, 100, 12); ctx.restore();
+      const bx = lerp(xB - 338, xX + 60, p), by = lerp(floorY - 684, floorY - 480, p);
+      ctx.save(); ctx.translate(bx, by); ctx.rotate(Math.atan2(204, xX + 60 - xB + 338));
+      ctx.fillStyle = '#ff2e55'; ctx.shadowColor = '#ff2e55'; ctx.shadowBlur = 30;
+      ctx.fillRect(-50, -6, 100, 12); ctx.restore();
     }
     const hp = seg(t, t0 + .28, t0 + .45);
     if (hp > 0 && hp < 1) {
       ctx.save(); ctx.globalAlpha = 1 - hp; ctx.strokeStyle = C.amber; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.arc(xX + 110, floorY - 75 * SC + 18, 30 + hp * 90, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      ctx.beginPath(); ctx.arc(xX + 60, floorY - 480, 30 + hp * 90, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     }
   }
   // X4 charge aura
@@ -571,12 +481,13 @@ function sBattle(t) {
   glow(xX, floorY - 330, 380, 'rgba(255,201,40,.55)', charge);
   // afterimages
   if (dash > 0 && dash < 1) for (let a = 1; a <= 4; a++) {
-    const px = lerp(290, 640, eInOut(clamp(seg(t, 2.55, 2.85) - a * .08)));
-    sprite(WHITE.fig_x4_slash, px, floorY, SC, false, .35 - a * .07);
+    const px = lerp(340, 600, eInOut(clamp(seg(t, 2.55, 2.85) - a * .08)));
+    sprite(WHITE.fig_x4_slash, px, floorY, SC, true, .35 - a * .07);
   }
-  const pose = t < 2.55 ? 'ready' : (t < 4.3 ? 'slash' : 'win');
-  sprite(FIG['x4_' + pose], xX, floorY + (pose === 'win' ? 0 : Math.sin(t * 3 + 1) * 6), SC);
-  if (charge > 0) sprite(WHITE['fig_x4_ready'], xX, floorY, SC, false, charge * (Math.floor(t * 20) % 2 ? .6 : .2));
+  const hit = [1.53, 1.83, 2.13].some(h => t >= h && t < h + .12);
+  const pose = t < 2.55 ? (hit ? 'hit' : 'ready') : (t < 4.3 ? 'slash' : 'win');
+  sprite(FIG['x4_' + pose], xX, floorY + (pose === 'win' ? 0 : Math.sin(t * 3 + 1) * 6), SC, true);
+  if (charge > 0) sprite(WHITE['fig_x4_ready'], xX, floorY, SC, true, charge * (Math.floor(t * 20) % 2 ? .6 : .2));
   // slash arc
   const sl = seg(t, 2.75, 3.1);
   if (sl > 0 && sl < 1) {
@@ -588,8 +499,8 @@ function sBattle(t) {
   }
   // names + VS
   const na = eOut(seg(t, .5, .9)) * (1 - seg(t, 2.3, 2.6));
-  text('SHOUTMON X4', 290, 1560, { size: 66, spacing: 3, color: C.blue, alpha: na });
-  text('BEELSTARMON', 800, 1560, { size: 66, spacing: 3, color: C.coral, alpha: na });
+  text('SHOUTMON X4', 300, 1560, { size: 66, spacing: 3, color: C.blue, alpha: na });
+  text('BEELSTARMON', 790, 1560, { size: 66, spacing: 3, color: C.coral, alpha: na });
   const vs = seg(t, .55, .75) * (1 - seg(t, 1.1, 1.3));
   if (vs > 0) text('VS', W / 2, 960, { size: 260 * (1.4 - .4 * eOut(seg(t, .55, .75))), color: C.white, glow: C.coral, glowBlur: 50, alpha: vs });
   ctx.restore();
@@ -623,7 +534,7 @@ function sOutro(t) {
     const a = eBack(seg(t, .6 + i * .12, 1 + i * .12));
     sprite(IMG[k], 150 + i * 175, 1700, s * a);
   });
-  sprite(FIG.x4_win, 930, 1700, 3 * eBack(seg(t, 1.2, 1.6)));
+  sprite(FIG.x4_win, 930, 1700, 1.45 * eBack(seg(t, 1.2, 1.6)), true);
   text('A PARTUK CORPORATION PRODUCTION', W / 2, 1840, { size: 34, font: 'Rubik', weight: 700, spacing: 6, color: '#6f84a6', alpha: seg(t, 1.4, 2) });
   flash(1 - seg(t, 0, .4));
   flash(seg(t, 4.5, 5), '#000');

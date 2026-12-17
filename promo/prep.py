@@ -34,6 +34,34 @@ SCREENS = ["08_home", "11_player_lobby", "02_host_draft", "19_player_called", "0
            "01_host_rounds", "18_standings", "12_memory", "21_player_final"]
 
 
+# Shoutmon X4 (Super Xros Wars DS sprites) and Beelstarmon (official model/art), from wikimon.net.
+# Beelstarmon has no game sprite, so its art is pixelated to match the others.
+WIKIMON = {
+    "x4_stand": ("/images/9/9f/Shoutmonx4_sxw_battle.png", None),
+    "x4_attack": ("/images/4/42/Shoutmonx4_sxw_battle_attack.png", None),
+    "x4_hit": ("/images/6/6e/Shoutmonx4_sxw_battle_hit.png", None),
+    "beel_stand": ("/images/9/9d/Beel_Starmon_Model_TS.png", 185),
+    "beel_shoot": ("/images/d/df/Beelstarmon_new_century.png", 190),
+}
+
+
+def wikimon_sprites():
+    from PIL import Image
+
+    for key, (path, height) in WIKIMON.items():
+        src = DL / Path(path).name
+        if not src.exists():
+            req = urllib.request.Request("https://wikimon.net" + path, headers={"User-Agent": "Mozilla/5.0"})
+            src.write_bytes(urllib.request.urlopen(req).read())
+        img = Image.open(src).convert("RGBA")
+        img = img.crop(img.getbbox())
+        if height:
+            img = img.resize((round(img.width * height / img.height), height), Image.LANCZOS)
+            a = img.getchannel("A").point(lambda v: 255 if v > 120 else 0)
+            img.putalpha(a)
+        img.save(WORK / "sprites" / f"{key}.png")
+
+
 def main():
     (WORK / "sprites").mkdir(parents=True, exist_ok=True)
     (WORK / "screens").mkdir(exist_ok=True)
@@ -41,6 +69,7 @@ def main():
     for name, nums in FRAMES.items():
         for n in nums:
             shutil.copy(SPRITES / name / f"{name}_{n}.png", WORK / "sprites" / f"{name}_{n}.png")
+    wikimon_sprites()
     (WORK / "fonts").mkdir(exist_ok=True)
     for f in ["Rubik.ttf", "BarlowCondensed-Bold.ttf"]:
         shutil.copy(ROOT.parent / "assets" / "fonts" / f, WORK / "fonts" / f)
