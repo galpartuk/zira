@@ -56,6 +56,57 @@ Claim claim(String uid, Outcome o, [int g1 = 2, int g2 = 1]) =>
     Claim(matchId: 'm1', uid: uid, result: MatchResult(o, g1, g2), atMs: 0);
 
 void onlineGroups() {
+  group('withAgreedResults', () {
+    final r21 = MatchResult(Outcome.p1, 2, 1);
+    test('two equal claims fill the result, marked agreed', () {
+      final t = online2();
+      final out = withAgreedResults(t, [claim('u1', Outcome.p1), claim('u2', Outcome.p1)]);
+      final m = out.rounds.last.matches.first;
+      expect(sameResult(m.result!, r21), isTrue);
+      expect(m.by, agreedBy);
+      expect(t.rounds.last.matches.first.result, isNull, reason: 'the stored tournament is untouched');
+    });
+    test('host-cleared match stays empty', () {
+      final t = online2();
+      t.rounds.last.matches.first.by = 'x';
+      final out = withAgreedResults(t, [claim('u1', Outcome.p1), claim('u2', Outcome.p1)]);
+      expect(out.rounds.last.matches.first.result, isNull);
+    });
+    test('existing host result wins', () {
+      final t = online2();
+      t.rounds.last.matches.first
+        ..result = MatchResult(Outcome.p1, 2, 0)
+        ..by = 'host';
+      final out = withAgreedResults(t, [claim('u1', Outcome.p2, 0, 2), claim('u2', Outcome.p2, 0, 2)]);
+      final m = out.rounds.last.matches.first;
+      expect(sameResult(m.result!, MatchResult(Outcome.p1, 2, 0)), isTrue);
+      expect(m.by, 'host');
+    });
+    test('only the current published round', () {
+      final t = online2();
+      t.rounds.add(
+        Round(
+          number: 2,
+          stage: Stage.swiss,
+          matches: [Match(id: 'm2', table: 1, p1: 'a', p2: 'b')],
+        ),
+      );
+      final both = [claim('u1', Outcome.p1), claim('u2', Outcome.p1)]; // for m1 (round 1)
+      expect(withAgreedResults(t, both).rounds.first.matches.first.result, isNull);
+      final t2 = online2()..rounds.last.published = false;
+      expect(withAgreedResults(t2, both).rounds.last.matches.first.result, isNull);
+    });
+    test('single claim vs guest applies', () {
+      final t = online2(u2: null);
+      final m = withAgreedResults(t, [claim('u1', Outcome.p1)]).rounds.last.matches.first;
+      expect(sameResult(m.result!, r21), isTrue);
+      expect(m.by, agreedBy);
+    });
+    test('nothing to apply returns the same instance', () {
+      final t = online2();
+      expect(identical(withAgreedResults(t, [claim('u1', Outcome.p1)]), t), isTrue);
+    });
+  });
   group('manual pairing', () {
     Round r() => Round(
       number: 1,

@@ -72,6 +72,36 @@ ClaimState resolveClaims(Tournament t, Match m, Iterable<Claim> claims) {
   return otherUid == null ? Confirmed(only.result) : Pending(only);
 }
 
+/// `Match.by` of a result shown from the players' agreement before the host's
+/// phone recorded it (only ever in a player's view, never stored).
+const agreedBy = 'agreed';
+
+/// A player's view of [t]: matches of the current published round that the
+/// players already agreed on ([resolveClaims] = [Confirmed]) show that result
+/// before the host's phone records it. Matches with a result, byes and
+/// host-cleared ones (`by == 'x'`) are left alone. Returns [t] itself when
+/// nothing applies, else a copy; [t] is never changed.
+Tournament withAgreedResults(Tournament t, Iterable<Claim> claims) {
+  final r = t.currentRound;
+  if (r == null || !r.published) return t;
+  final agreed = <String, MatchResult>{};
+  for (final m in r.matches) {
+    if (m.isBye || m.result != null || m.by == 'x') continue;
+    final s = resolveClaims(t, m, claims);
+    if (s is Confirmed) agreed[m.id] = s.result;
+  }
+  if (agreed.isEmpty) return t;
+  final copy = Tournament.fromJson(t.toJson());
+  for (final m in copy.currentRound!.matches) {
+    final res = agreed[m.id];
+    if (res == null) continue;
+    m
+      ..result = res
+      ..by = agreedBy;
+  }
+  return copy;
+}
+
 enum EntryStatus { joined, requested, dropped, removed }
 
 class Entry {
