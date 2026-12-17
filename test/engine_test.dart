@@ -516,7 +516,7 @@ void main() {
   });
 
   test('prize unit: old Hebrew / symbol values load as language-neutral codes', () {
-    PrizeConfig load(Object? unit) => PrizeConfig.fromJson({if (unit != null) 'unit': unit, 'fee': 1});
+    PrizeConfig load(Object? unit) => PrizeConfig.fromJson({'unit': ?unit, 'fee': 1});
     expect(load('חבילות').unit, PrizeConfig.packs);
     expect(load('בוסטרים').unit, PrizeConfig.packs);
     expect(load('₪').unit, PrizeConfig.ils);
