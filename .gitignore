@@ -60,3 +60,4 @@ tool/shots/out/
 !.env.example
 .claude/polish/
 .superpowers/
+tool/cog/out/
