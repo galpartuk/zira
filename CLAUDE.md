@@ -80,3 +80,8 @@ Online since 1.4.0 (branch `feature/online-tournaments`, spec/plan in `docs/supe
   (`lib/tools/rules_screen.dart`). The experiment lives on branch `feature/rules-in-app` (tags v1.1.0, v1.2.0 era).
 - Versions jumped 1.0.3 → 1.2.1 on main because 1.1.0/1.2.0 (from the branch) were installed on
   Gal's phone; main must stay above them (last branch build: 1.2.0+6 → arm64 2006).
+
+## Process
+- Tests: `flutter test` (the Stop-hook test gate, from `.claude/project.json`). Firestore rules tests
+  (`cd firebase && npm test`) are separate: they need the JDK 21 emulator, so they're not in the gate.
+- auto_commit: yes (from `.claude/project.json`) — commit each finished, verified task; never push unless asked.

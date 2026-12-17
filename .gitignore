@@ -54,3 +54,7 @@ firestore-debug.log
 ui-debug.log
 tool/shots/out/
 .firebase/
+
+# secrets
+.env*
+!.env.example
