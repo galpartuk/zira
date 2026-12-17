@@ -84,4 +84,11 @@ Online since 1.4.0 (branch `feature/online-tournaments`, spec/plan in `docs/supe
 ## Process
 - Tests: `flutter test` (the Stop-hook test gate, from `.claude/project.json`). Firestore rules tests
   (`cd firebase && npm test`) are separate: they need the JDK 21 emulator, so they're not in the gate.
+- Format: `dart format lib test tool` (line width 120, set in `analysis_options.yaml`); CI fails on unformatted
+  code. Lints: `flutter_lints` 6, `flutter analyze lib test tool` must stay at 0 issues.
+- CI (`.github/workflows/ci.yml`): job `test` = format check + analyze + `flutter test`; job `rules` = Firestore
+  rules tests on the emulator (Node 22 + JDK 21).
+- Line endings: `.gitattributes` stores text as LF; `.editorconfig` sets the editor defaults.
+- After a plugin update, a Gradle error like `Unresolved reference` inside a plugin (seen with firebase_auth 7.2,
+  which moved from Java to Kotlin) is a stale cache: `rm -rf build/<plugin>` and rebuild.
 - auto_commit: yes (from `.claude/project.json`) — commit each finished, verified task; never push unless asked.
