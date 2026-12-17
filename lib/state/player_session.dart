@@ -80,36 +80,91 @@ class PlayerSession extends ChangeNotifier {
 
   /// The host deleted the tournament.
   bool gone = false;
+
+  /// What's shown comes from the phone's cache and the server hasn't answered
+  /// for a while: no connection now. Debounced, because a cached tournament
+  /// always shows from the cache for a moment before the server confirms it.
+  bool offline = false;
+  Timer? _offlineTimer;
+
+  /// How long data may come only from the cache before [offline] is set.
+  static Duration offlineAfter = const Duration(seconds: 3);
+
+  void _fromCache(bool cached) {
+    if (!cached) {
+      _offlineTimer?.cancel();
+      _offlineTimer = null;
+      offline = false;
+      return;
+    }
+    if (offline || _offlineTimer != null) return;
+    _offlineTimer = Timer(offlineAfter, () {
+      _offlineTimer = null;
+      if (_disposed) return;
+      offline = true;
+      notifyListeners();
+    });
+  }
+
+  /// The tournament could not be read at all (refused, or no network on the
+  /// first read). The screen offers to try again.
+  bool failed = false;
   EntryStatus? myStatus;
   List<Claim> _claims = [];
   final _subs = <StreamSubscription>[];
 
   PlayerSession(this.db, this.tid, this.uid) {
+    _listen();
+  }
+
+  void _listen() {
     final ref = db.doc('tournaments/$tid');
     _subs
       ..add(
-        ref.snapshots().listen((s) {
-          final d = s.data();
-          if (d == null) {
-            gone = s.metadata.isFromCache == false;
-            notifyListeners();
-            return;
-          }
-          gone = false;
-          hostUid = d['hostUid'] as String?;
-          t = Tournament.fromJson(Map<String, dynamic>.from(d['data'] as Map));
-          final members = (d['memberUids'] as List?)?.cast<String>() ?? const <String>[];
-          if (members.contains(uid)) _listenClaims();
-          notifyListeners();
-        }),
+        ref
+            .snapshots(includeMetadataChanges: true)
+            .listen(
+              (s) {
+                failed = false;
+                _fromCache(s.metadata.isFromCache);
+                final d = s.data();
+                if (d == null) {
+                  gone = s.metadata.isFromCache == false;
+                  notifyListeners();
+                  return;
+                }
+                gone = false;
+                hostUid = d['hostUid'] as String?;
+                t = Tournament.fromJson(Map<String, dynamic>.from(d['data'] as Map));
+                final members = (d['memberUids'] as List?)?.cast<String>() ?? const <String>[];
+                if (members.contains(uid)) _listenClaims();
+                notifyListeners();
+              },
+              onError: (Object e) {
+                debugPrint('tournament $tid: $e');
+                if (t == null) failed = true;
+                notifyListeners();
+              },
+            ),
       )
       ..add(
         ref.collection('entries').doc(uid).snapshots().listen((s) {
           final d = s.data();
           myStatus = d == null ? null : Entry.fromJson(uid, d).status;
           notifyListeners();
-        }),
+        }, onError: (Object e) => debugPrint('entry $tid: $e')),
       );
+  }
+
+  /// After [failed]: listen again from scratch.
+  void retry() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _subs.clear();
+    failed = false;
+    notifyListeners();
+    _listen();
   }
 
   StreamSubscription? _claimsSub;
@@ -186,6 +241,7 @@ class PlayerSession extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _offlineTimer?.cancel();
     _claimsSub?.cancel();
     for (final s in _subs) {
       s.cancel();

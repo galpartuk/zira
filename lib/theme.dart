@@ -456,3 +456,37 @@ class _NeonPainter extends CustomPainter {
   @override
   bool shouldRepaint(_NeonPainter old) => old.light != light;
 }
+
+/// On a wide screen (the web app on a computer or a tablet held sideways) the
+/// app is a centred column, like a phone, on the look's backdrop: lists and
+/// buttons stretched over 1400 px read badly. Phones are untouched.
+class AppFrame extends StatelessWidget {
+  final Widget child;
+  const AppFrame({super.key, required this.child});
+
+  static const maxWidth = 600.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    if (mq.size.width <= maxWidth + 120) return child;
+    return Backdrop(
+      child: Center(
+        child: Container(
+          width: maxWidth,
+          decoration: BoxDecoration(
+            border: BorderDirectional(
+              start: BorderSide(color: Z.line.withValues(alpha: .6)),
+              end: BorderSide(color: Z.line.withValues(alpha: .6)),
+            ),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .25), blurRadius: 40)],
+          ),
+          child: MediaQuery(
+            data: mq.copyWith(size: Size(maxWidth, mq.size.height)),
+            child: ClipRect(child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -9,7 +9,10 @@ import '../../widgets/common.dart';
 
 class StandingsTab extends StatelessWidget {
   final Tournament t;
-  const StandingsTab({super.key, required this.t});
+
+  /// The viewing player's id: their row is marked (player view).
+  final String? myId;
+  const StandingsTab({super.key, required this.t, this.myId});
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +84,7 @@ class StandingsTab extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 4),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
             decoration: BoxDecoration(
-              color: Z.surface,
+              color: s.player.id == myId ? Color.alphaBlend(Z.blue.withValues(alpha: .18), Z.surface) : Z.surface,
               borderRadius: BorderRadius.circular(10),
               border: qualifiers.contains(s.player.id)
                   ? BorderDirectional(start: BorderSide(color: Z.accent, width: 3))
@@ -139,7 +142,7 @@ class StandingsTab extends StatelessWidget {
                 SizedBox(
                   width: 50,
                   child: Text(
-                    s.opponents.isEmpty ? '–' : pct(s.omw),
+                    s.opponents.isEmpty ? '–' : _pct(s.omw),
                     textAlign: TextAlign.center,
                     style: num.copyWith(fontSize: 12.5, color: Z.muted),
                   ),
@@ -147,7 +150,7 @@ class StandingsTab extends StatelessWidget {
                 SizedBox(
                   width: 50,
                   child: Text(
-                    s.opponents.isEmpty ? '–' : pct(s.oomw),
+                    s.opponents.isEmpty ? '–' : _pct(s.oomw),
                     textAlign: TextAlign.center,
                     style: num.copyWith(fontSize: 12.5, color: Z.muted),
                   ),
@@ -160,6 +163,9 @@ class StandingsTab extends StatelessWidget {
       ],
     );
   }
+
+  /// One decimal, except 100% (which would not fit the column as "100.0%").
+  static String _pct(double v) => v >= .9995 ? '100%' : pct(v);
 
   String _text(List<Standing> list) {
     final b = StringBuffer('${S.t.standingsHeader(t.name)}\n');

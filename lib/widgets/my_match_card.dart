@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../engine/models.dart';
@@ -69,17 +71,20 @@ String sentText(Tournament t, String? opponentId, {required bool isHost}) {
 }
 
 /// Opens the result sheet for [info]'s match and returns the chosen result.
-Future<MatchResult?> pickResult(BuildContext context, Tournament t, MyMatchInfo info) async {
+/// [current] (match orientation) is preselected, e.g. my own pending report.
+Future<MatchResult?> pickResult(BuildContext context, Tournament t, MyMatchInfo info, {MatchResult? current}) async {
+  final cur = current ?? info.match.result;
   final r = await showModalBottomSheet<MatchResult>(
     context: context,
     isScrollControlled: true,
+    showDragHandle: true,
     builder: (_) => ResultSheet(
       // Always me first (blue), like the match card.
       p1: info.me.name,
       p2: t.nameOf(info.opponentId),
       bestOf: t.bestOfFor(info.round.stage),
       elimination: info.round.stage == Stage.top,
-      current: info.iAmP1 ? info.match.result : info.match.result?.flipped,
+      current: info.iAmP1 ? cur : cur?.flipped,
     ),
   );
   if (r == null || identical(r, ResultSheet.clear)) return null;
@@ -88,7 +93,7 @@ Future<MatchResult?> pickResult(BuildContext context, Tournament t, MyMatchInfo 
 
 /// The signed-in player's current match. Used by players and by a host who
 /// also plays.
-class MyMatchCard extends StatelessWidget {
+class MyMatchCard extends StatefulWidget {
   final Tournament t;
   final String uid;
   final ClaimState state;
@@ -110,16 +115,48 @@ class MyMatchCard extends StatelessWidget {
     this.compact = false,
   });
 
-  Future<void> _report(BuildContext context, MyMatchInfo info, MatchResult r) async {
-    await onReport(r);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(sentText(t, info.opponentId, isHost: onResolve != null))));
+  @override
+  State<MyMatchCard> createState() => _MyMatchCardState();
+}
+
+/// How long to wait for the server before saying a report is saved offline.
+Duration sendWait = const Duration(seconds: 8);
+
+class _MyMatchCardState extends State<MyMatchCard> {
+  /// A report is on its way: buttons wait, so a slow venue wifi can't double-send.
+  bool _sending = false;
+
+  Tournament get t => widget.t;
+
+  /// Sends [r]. [confirming] = agreeing with the opponent's report.
+  Future<void> _report(MyMatchInfo info, MatchResult r, {bool confirming = false}) async {
+    if (_sending) return;
+    setState(() => _sending = true);
+    try {
+      String? msg;
+      // Offline, Firestore keeps the write and sends it later; its future only
+      // completes then. Don't hold the buttons hostage meanwhile.
+      await widget.onReport(r).timeout(sendWait, onTimeout: () => msg = S.t.savedOffline);
+      if (!mounted) return;
+      msg ??= confirming ? S.t.confirmedToast : sentText(t, info.opponentId, isHost: widget.onResolve != null);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(msg!)));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(S.t.notSent)));
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final uid = widget.uid;
+    final compact = widget.compact;
     final me = t.players.where((p) => p.uid == uid).firstOrNull;
     if (me == null) {
       return (t.finished || !t.acceptsNewPlayers)
@@ -132,49 +169,97 @@ class MyMatchCard extends StatelessWidget {
 
     final m = info.match;
     final opp = t.nameOf(info.opponentId);
-    Future<void> pickAndReport() async {
-      final r = await pickResult(context, t, info);
-      if (r != null && context.mounted) await _report(context, info, r);
+    final busy = _sending;
+    Future<void> pickAndReport([MatchResult? current]) async {
+      final r = await pickResult(context, t, info, current: current);
+      if (r != null && mounted) await _report(info, r);
     }
 
-    final Widget status = switch (state) {
-      _ when m.isBye => _Status(color: Z.win, icon: Icons.check_circle_rounded, title: S.t.byeAutoWin),
-      _ when m.result != null => _Status(
-        color: Z.win,
-        icon: Icons.check_circle_rounded,
-        title: myResultText(m.result!, info.iAmP1),
-        subtitle: provenanceText(t, m, viewerUid: uid) ?? S.t.resultFinal,
+    // A small spinner in place of a label while a report is on its way.
+    Widget label(String text) =>
+        busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2)) : Text(text);
+
+    final state = widget.state;
+    final (Object key, Widget status) = switch (state) {
+      _ when m.isBye => ('bye', _Status(color: Z.win, icon: Icons.check_circle_rounded, title: S.t.byeAutoWin)),
+      _ when m.result != null => (
+        'final-${m.result!.outcome}-${m.result!.g1}-${m.result!.g2}',
+        _Status(
+          color: Z.win,
+          icon: Icons.check_circle_rounded,
+          title: myResultText(m.result!, info.iAmP1),
+          subtitle: provenanceText(t, m, viewerUid: uid) ?? S.t.resultFinal,
+        ),
       ),
-      Pending(by: final c) when c.uid == uid => _Status(
-        color: Z.accent,
-        icon: Icons.hourglass_top_rounded,
-        title: S.t.waitingFor(opp),
-        subtitle: S.t.youReportedScore(myResultText(c.result, info.iAmP1)),
-        action: TextButton(onPressed: pickAndReport, child: Text(S.t.change)),
+      // Against a guest (no app) my report alone counts: I can still fix it.
+      Confirmed(:final result) when t.player(info.opponentId)?.uid == null => (
+        'guest-${result.outcome}-${result.g1}-${result.g2}',
+        _Status(
+          color: Z.win,
+          icon: Icons.check_circle_rounded,
+          title: S.t.youReportedScore(myResultText(result, info.iAmP1)),
+          subtitle: S.t.resultRecordedGuest,
+          buttons: [OutlinedButton(onPressed: busy ? null : () => pickAndReport(result), child: label(S.t.change))],
+        ),
       ),
-      Pending(by: final c) => _Status(
-        color: Z.blue,
-        icon: Icons.notifications_active_rounded,
-        title: S.t.opponentReportedTitle(opp),
-        subtitle: myResultText(c.result, info.iAmP1),
-        buttons: [
-          OutlinedButton(onPressed: pickAndReport, child: Text(S.t.disputeResult)),
-          FilledButton(onPressed: () => _report(context, info, c.result), child: Text(S.t.confirmResult)),
-        ],
+      Confirmed(:final result) => (
+        'agreed',
+        _Status(
+          color: Z.win,
+          icon: Icons.handshake_rounded,
+          title: S.t.agreedResult(myResultText(result, info.iAmP1)),
+          subtitle: S.t.agreedBody,
+        ),
       ),
-      Disputed() => _Status(
-        color: Z.danger,
-        icon: Icons.gavel_rounded,
-        title: S.t.disputeSent,
-        subtitle: onResolve == null ? S.t.disputeBody : S.t.disputeBodyHost,
-        buttons: [if (onResolve != null) FilledButton(onPressed: onResolve, child: Text(S.t.resolveDispute))],
+      Pending(by: final c) when c.uid == uid => (
+        'mine-${c.result.outcome}-${c.result.g1}-${c.result.g2}',
+        _Status(
+          color: Z.amber,
+          icon: Icons.hourglass_top_rounded,
+          title: S.t.waitingFor(opp),
+          subtitle: S.t.youReportedScore(myResultText(c.result, info.iAmP1)),
+          buttons: [OutlinedButton(onPressed: busy ? null : () => pickAndReport(c.result), child: label(S.t.change))],
+        ),
       ),
-      _ => SizedBox(
-        height: 52,
-        child: FilledButton.icon(
-          onPressed: pickAndReport,
-          icon: const Icon(Icons.edit_note_rounded),
-          label: Text(S.t.reportResult, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+      Pending(by: final c) => (
+        'theirs-${c.result.outcome}-${c.result.g1}-${c.result.g2}',
+        _Status(
+          color: Z.blue,
+          icon: Icons.notifications_active_rounded,
+          title: S.t.opponentReportedTitle(opp),
+          subtitle: myResultText(c.result, info.iAmP1),
+          buttons: [
+            OutlinedButton(onPressed: busy ? null : pickAndReport, child: Text(S.t.disputeResult)),
+            FilledButton(
+              onPressed: busy ? null : () => _report(info, c.result, confirming: true),
+              child: label(S.t.confirmResult),
+            ),
+          ],
+        ),
+      ),
+      Disputed() => (
+        'dispute',
+        _Status(
+          color: Z.danger,
+          icon: Icons.gavel_rounded,
+          title: S.t.disputeSent,
+          subtitle: widget.onResolve == null ? S.t.disputeBody : S.t.disputeBodyHost,
+          buttons: [
+            if (widget.onResolve != null) FilledButton(onPressed: widget.onResolve, child: Text(S.t.resolveDispute)),
+          ],
+        ),
+      ),
+      _ => (
+        'report',
+        SizedBox(
+          height: 52,
+          child: FilledButton.icon(
+            onPressed: busy ? null : pickAndReport,
+            icon: busy ? const SizedBox.shrink() : const Icon(Icons.edit_note_rounded),
+            label: busy
+                ? label('')
+                : Text(S.t.reportResult, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          ),
         ),
       ),
     };
@@ -196,17 +281,32 @@ class MyMatchCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   if (!m.isBye) ...[
-                    Text(
-                      '${m.table}',
-                      style: TextStyle(
-                        fontFamily: Z.digits,
-                        fontSize: 44,
-                        height: 1,
-                        fontWeight: FontWeight.w700,
-                        color: Z.muted,
-                      ),
+                    // The seat is what a player looks for: a labelled number.
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          S.t.tableCaption,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.w700,
+                            color: Z.muted,
+                          ),
+                        ),
+                        Text(
+                          '${m.table}',
+                          style: TextStyle(
+                            fontFamily: Z.digits,
+                            fontSize: 44,
+                            height: 1,
+                            fontWeight: FontWeight.w700,
+                            color: Z.text,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 14),
                   ],
                   Expanded(
                     child: Column(
@@ -227,7 +327,28 @@ class MyMatchCard extends StatelessWidget {
               DuelBanner(me: info.me.name, opponent: opp, dense: compact),
               SizedBox(height: compact ? 8 : 14),
             ],
-            status,
+            // Each state change (reported / confirmed / final) fades and resizes
+            // instead of jumping.
+            AnimatedSize(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(
+                    position: Tween(begin: const Offset(0, .04), end: Offset.zero).animate(a),
+                    child: child,
+                  ),
+                ),
+                layoutBuilder: (current, previous) =>
+                    Stack(alignment: Alignment.topCenter, fit: StackFit.passthrough, children: [...previous, ?current]),
+                child: KeyedSubtree(key: ValueKey(key), child: status),
+              ),
+            ),
           ],
         ),
       ),
@@ -235,23 +356,15 @@ class MyMatchCard extends StatelessWidget {
   }
 }
 
-/// A coloured status block: icon, title, optional subtitle and actions.
+/// A coloured status block: icon, title, optional subtitle and buttons.
 class _Status extends StatelessWidget {
   final Color color;
   final IconData icon;
   final String title;
   final String? subtitle;
-  final Widget? action;
   final List<Widget> buttons;
 
-  const _Status({
-    required this.color,
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.action,
-    this.buttons = const [],
-  });
+  const _Status({required this.color, required this.icon, required this.title, this.subtitle, this.buttons = const []});
 
   @override
   Widget build(BuildContext context) {
@@ -284,7 +397,6 @@ class _Status extends StatelessWidget {
                   ],
                 ),
               ),
-              ?action,
             ],
           ),
           if (buttons.isNotEmpty) ...[
@@ -410,7 +522,11 @@ class _ClaimPromptState extends State<ClaimPrompt> {
         _dialogCtx = ctx;
         return AlertDialog(
           icon: Icon(Icons.notifications_active_rounded, color: Z.blue, size: 34),
-          title: Text(S.t.opponentReportedTitle(opp), textAlign: TextAlign.center),
+          title: Text(
+            S.t.opponentReportedTitle(opp),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, height: 1.3),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -429,11 +545,34 @@ class _ClaimPromptState extends State<ClaimPrompt> {
               ),
             ],
           ),
-          actionsAlignment: MainAxisAlignment.spaceBetween,
+          // One clear primary action, full width; the others below it.
+          actionsPadding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, 'later'), child: Text(S.t.later)),
-            OutlinedButton(onPressed: () => Navigator.pop(ctx, 'dispute'), child: Text(S.t.disputeResult)),
-            FilledButton(onPressed: () => Navigator.pop(ctx, 'confirm'), child: Text(S.t.confirmResult)),
+            SizedBox(
+              width: double.infinity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                    onPressed: () => Navigator.pop(ctx, 'confirm'),
+                    child: Text(S.t.confirmResult),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    onPressed: () => Navigator.pop(ctx, 'dispute'),
+                    child: Text(S.t.disputeResult),
+                  ),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    style: TextButton.styleFrom(foregroundColor: Z.muted, minimumSize: const Size.fromHeight(44)),
+                    onPressed: () => Navigator.pop(ctx, 'later'),
+                    child: Text(S.t.later),
+                  ),
+                ],
+              ),
+            ),
           ],
         );
       },
@@ -444,12 +583,26 @@ class _ClaimPromptState extends State<ClaimPrompt> {
     _openMatchId = null;
     if (!mounted || choice == 'stale') return;
     if (choice == 'confirm' && _stillOpenFor(matchId)) {
-      await widget.onReport(c.result);
+      await _send(c.result, S.t.confirmedToast);
     } else if (choice == 'dispute') {
       final r = await pickResult(context, t, info);
       // The round may have moved on while the sheet was open.
-      if (r != null && mounted && _stillOpenFor(matchId)) await widget.onReport(r);
+      if (r != null && mounted && _stillOpenFor(matchId)) await _send(r, S.t.resultSent(opp));
     }
+  }
+
+  /// Sends from the pop-up, and says what happened (or that it failed).
+  Future<void> _send(MatchResult r, String okText) async {
+    String msg = okText;
+    try {
+      await widget.onReport(r).timeout(sendWait, onTimeout: () => msg = S.t.savedOffline);
+    } catch (_) {
+      msg = S.t.notSent;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
   @override

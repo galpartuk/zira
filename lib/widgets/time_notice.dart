@@ -23,7 +23,7 @@ class TimeNotice extends StatefulWidget {
     final info = MyMatchInfo.of(t, uid);
     if (info == null || info.match.isBye || info.match.result != null || t.finished) return null;
     if (state is Pending && state.by.uid == uid) return null; // I already reported
-    if (state is Disputed) return null;
+    if (state is Disputed || state is Confirmed) return null; // nothing left for me to report
     final c = clockOf(t);
     if (!c.running && c.phase == ClockPhase.main) return null;
     return c.phase == ClockPhase.main ? null : c.phase;
@@ -56,22 +56,24 @@ class _TimeNoticeState extends State<TimeNotice> {
     if (phase == null) return const SizedBox.shrink();
     final over = phase == ClockPhase.over;
     final color = over ? Z.danger : Z.coral;
-    return Material(
-      color: color,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            Icon(over ? Icons.timer_off_rounded : Icons.more_time_rounded, color: Z.ink),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                over ? S.t.timeUpNotice : S.t.overtimeNotice,
-                style: TextStyle(color: Z.ink, fontWeight: FontWeight.w700, fontSize: 15),
-              ),
+    // Tinted, with a strong edge: urgent but readable in light and dark.
+    return Container(
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(color.withValues(alpha: .18), Z.ink),
+        border: Border(bottom: BorderSide(color: color, width: 2)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+      child: Row(
+        children: [
+          Icon(over ? Icons.timer_off_rounded : Icons.more_time_rounded, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              over ? S.t.timeUpNotice : S.t.overtimeNotice,
+              style: TextStyle(color: Z.text, fontWeight: FontWeight.w700, fontSize: 15),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

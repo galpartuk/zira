@@ -385,14 +385,14 @@ class _PrizesTabState extends State<PrizesTab> {
                 ? _PctField(
                     key: ValueKey('pct$idx'),
                     value: c.percents[idx],
-                    hint: shared ? '→ ${_fmtPct(l.percent)}' : null,
+                    hint: shared ? '› ${_fmtPct(l.percent)}' : null,
                     onChanged: (v) {
                       c.percents[idx] = v;
                       _changed();
                     },
                   )
                 : Text(
-                    '→ ${_fmtPct(l.percent)}',
+                    '› ${_fmtPct(l.percent)}',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Z.muted, fontSize: 13, fontFeatures: Z.tabular),
                   ),

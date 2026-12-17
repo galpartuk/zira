@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../cloud/auth_service.dart';
 import '../l10n.dart';
+import '../state/join_link.dart';
 import '../theme.dart';
 import '../widgets/brand.dart';
 import '../widgets/common.dart';
@@ -75,10 +76,35 @@ class _SignInScreenState extends State<SignInScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(color: Z.muted),
           ),
+          // Came from a join link / QR: say which event this is for.
+          ValueListenableBuilder<String?>(
+            valueListenable: pendingJoinCode,
+            builder: (_, code, _) => code == null
+                ? const SizedBox.shrink()
+                : Container(
+                    margin: const EdgeInsets.only(top: 16),
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    decoration: BoxDecoration(
+                      color: Color.alphaBlend(Z.blue.withValues(alpha: .14), Z.surface),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Z.blue.withValues(alpha: .5)),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.login_rounded, color: Z.blue),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(S.t.joiningWithCode(code))),
+                      ],
+                    ),
+                  ),
+          ),
           const SizedBox(height: 24),
           FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             onPressed: _busy ? null : () => _run(auth.signInGoogle),
-            icon: const Icon(Icons.login),
+            icon: _busy
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.login),
             label: Text(S.t.signInGoogle),
           ),
           const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Divider()),
@@ -87,18 +113,25 @@ class _SignInScreenState extends State<SignInScreen> {
               controller: _name,
               decoration: InputDecoration(labelText: S.t.displayNameLabel),
             ),
+          if (_register) const SizedBox(height: 10),
           TextField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.email],
             decoration: InputDecoration(labelText: S.t.email),
           ),
+          const SizedBox(height: 10),
           TextField(
             controller: _pw,
             obscureText: true,
+            autofillHints: const [AutofillHints.password],
             decoration: InputDecoration(labelText: S.t.password),
           ),
           const SizedBox(height: 16),
-          FilledButton.tonal(
+          // Secondary to Google (most players' way in), so outlined.
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
             onPressed: _busy
                 ? null
                 : () => _run(

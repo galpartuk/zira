@@ -25,7 +25,12 @@ Online since 1.4.0 (branch `feature/online-tournaments`, spec/plan in `docs/supe
   `rm -rf build/web .dart_tool/flutter_build && flutter build web --release && firebase deploy --only hosting --project tcg-arena-app`.
 - Display name is **Duel Network** (since 1.5.2: app name, Android label, web title). The package id stays
   `com.galpartuk.zira` — changing it would make a different app. Release APKs are named `duel-network-x.y.z-<abi>.apk`.
-- Screens for design reviews: `flutter test tool/shots --update-goldens` → `tool/shots/out/*.png` (sample data, he+en).
+- Screens for design reviews: `flutter test tool/shots --update-goldens` → `tool/shots/out/*.png` (sample data;
+  variants he/en/light/neon/neonlight/classic + `wide` = web on a 1440x900 computer). On a wide screen `AppFrame`
+  (lib/theme.dart) shows the app as a centred 600px column. Polish screenshots: `.claude/polish/` (git-ignored).
+- Rubik has no arrow glyphs (→ ←): they render as boxes on web. Use `›` (it mirrors in RTL) or words.
+- On this low-RAM PC run analyze, tests and shots as separate commands (`flutter test --concurrency=2`);
+  chained in one command they got killed for low memory.
 
 ## Layout
 - `lib/engine/` — pure Dart, no Flutter imports. Models + JSON, standings/tiebreakers,

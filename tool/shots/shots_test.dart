@@ -22,6 +22,7 @@ import 'package:zira/screens/about_screen.dart';
 import 'package:zira/screens/history_screen.dart';
 import 'package:zira/screens/home_screen.dart';
 import 'package:zira/screens/player_tournament_screen.dart';
+import 'package:zira/screens/sign_in_screen.dart';
 import 'package:zira/screens/stats_screen.dart';
 import 'package:zira/screens/tournament_screen.dart';
 import 'package:zira/state/app_state.dart';
@@ -114,6 +115,7 @@ Future<Widget> app({
     child: MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      builder: (context, child) => AppFrame(child: child!),
       locale: Locale(Lang.instance.code),
       supportedLocales: [Locale('en'), Locale('he')],
       localizationsDelegates: [
@@ -143,7 +145,8 @@ void main() {
   });
 
   // 'light' = English in the light look.
-  for (final lang in ['he', 'en', 'light', 'neon', 'neonlight', 'classic']) {
+  // 'wide' = English, dark, on a computer screen (the web app).
+  for (final lang in ['he', 'en', 'light', 'neon', 'neonlight', 'classic', 'wide']) {
     group(lang, () {
       setUp(() async {
         Lang.instance.code = lang == 'he' ? 'he' : 'en';
@@ -154,8 +157,9 @@ void main() {
         };
         Looks.instance.light = lang == 'light' || lang == 'neonlight';
         final b = TestWidgetsFlutterBinding.instance;
-        b.platformDispatcher.views.first.physicalSize = Size(1080, 2340);
-        b.platformDispatcher.views.first.devicePixelRatio = 2.625;
+        final wide = lang == 'wide';
+        b.platformDispatcher.views.first.physicalSize = wide ? Size(1440, 900) : Size(1080, 2340);
+        b.platformDispatcher.views.first.devicePixelRatio = wide ? 1 : 2.625;
       });
 
       testWidgets('host rounds (live round, pending + dispute)', (tester) async {
@@ -269,6 +273,68 @@ void main() {
           ),
         );
         await shot(tester, '${lang}_11_player_lobby');
+      });
+
+      testWidgets('player: called by the host + standings', (tester) async {
+        final db = FakeFirebaseFirestore();
+        final t = live()..players[0].call = 'deck';
+        await CloudStore(db, 'host').saveAll([t]);
+        await tester.pumpWidget(
+          await app(
+            tester: tester,
+            db: db,
+            home: PlayerTournamentScreen(tid: 'live'),
+          ),
+        );
+        await shot(tester, '${lang}_19_player_called');
+        await tester.tap(find.text(S.t.tabStandings));
+        await shot(tester, '${lang}_20_player_standings');
+      });
+
+      testWidgets('player: tournament over, final results', (tester) async {
+        final db = FakeFirebaseFirestore();
+        final t = done('live', 'Friday Locals', 'host')..resultsPublished = true;
+        await CloudStore(db, 'host').saveAll([t]);
+        await tester.pumpWidget(
+          await app(
+            tester: tester,
+            db: db,
+            home: PlayerTournamentScreen(tid: 'live'),
+          ),
+        );
+        await shot(tester, '${lang}_21_player_final');
+      });
+
+      testWidgets('home, new player (nothing yet)', (tester) async {
+        final db = FakeFirebaseFirestore();
+        final st = AppState(store: CloudStore(db, me), draftRounds: true);
+        await st.load();
+        await tester.pumpWidget(await app(tester: tester, db: db, home: HomeScreen(), appState: st));
+        await shot(tester, '${lang}_22_home_empty');
+      });
+
+      testWidgets('sign in', (tester) async {
+        final db = FakeFirebaseFirestore();
+        final auth = AuthService(MockFirebaseAuth(), db);
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AuthService?>.value(
+            value: auth,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: buildTheme(),
+              builder: (context, child) => AppFrame(child: child!),
+              locale: Locale(Lang.instance.code),
+              supportedLocales: [Locale('en'), Locale('he')],
+              localizationsDelegates: [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              home: SignInScreen(),
+            ),
+          ),
+        );
+        await shot(tester, '${lang}_23_sign_in');
       });
 
       testWidgets('memory gauge', (tester) async {

@@ -168,8 +168,8 @@ class _RoundTimerState extends State<RoundTimer> {
         c.running && c.shownMs < 5 * 60000 ? Z.amber : Z.text,
         Z.surface,
       ),
-      ClockPhase.overtime => (S.t.overtimeLabel, Z.coral, const Color(0xFF3A2620)),
-      ClockPhase.over => (S.t.timeUp, Z.danger, const Color(0xFF3A1A1A)),
+      ClockPhase.overtime => (S.t.overtimeLabel, Z.coral, Color.alphaBlend(Z.coral.withValues(alpha: .16), Z.surface)),
+      ClockPhase.over => (S.t.timeUp, Z.danger, Color.alphaBlend(Z.danger.withValues(alpha: .16), Z.surface)),
     };
 
     return Card(
@@ -292,8 +292,12 @@ class _BigTimerState extends State<_BigTimer> {
         Z.text,
         widget.readOnly ? S.t.roundClockHost : (c.running ? S.t.tapToPause : S.t.tapToStart),
       ),
-      ClockPhase.overtime => (const Color(0xFF3A2620), Z.coral, S.t.overtimeCaption(t.overtimeMinutes)),
-      ClockPhase.over => (const Color(0xFF3A1414), Z.danger, S.t.timeUpCaption),
+      ClockPhase.overtime => (
+        Color.alphaBlend(Z.coral.withValues(alpha: .16), Z.ink),
+        Z.coral,
+        S.t.overtimeCaption(t.overtimeMinutes),
+      ),
+      ClockPhase.over => (Color.alphaBlend(Z.danger.withValues(alpha: .16), Z.ink), Z.danger, S.t.timeUpCaption),
     };
     return Scaffold(
       backgroundColor: bg,
@@ -315,7 +319,13 @@ class _BigTimerState extends State<_BigTimer> {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Text(
                     c.phase == ClockPhase.over ? '0:00' : fmtClock(c.shownMs),
-                    style: TextStyle(fontSize: 180, fontWeight: FontWeight.w700, color: color, fontFeatures: Z.tabular),
+                    style: TextStyle(
+                      fontFamily: Z.digits,
+                      fontSize: 180,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                      fontFeatures: Z.tabular,
+                    ),
                   ),
                 ),
               ),

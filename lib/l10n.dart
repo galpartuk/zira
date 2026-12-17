@@ -108,6 +108,10 @@ class S {
     'Open a tournament, add players, and the app pairs, ranks and works out the prizes.',
     'פתחו טורניר, הוסיפו שחקנים, והאפליקציה תזווג, תדרג ותחשב פרסים.',
   );
+  String get noTournamentsOnlineBody => _(
+    'Playing? Enter the code from the host above. Running an event? Tap New tournament.',
+    'באתם לשחק? הקלידו למעלה את הקוד מההוסט. מארגנים טורניר? לחצו על טורניר חדש.',
+  );
   String get backupWhat => _('Backup', 'הגיבוי');
   String restored(int n) => _(n == 1 ? 'Restored 1 tournament' : 'Restored $n tournaments', 'שוחזרו $n טורנירים');
   String get badBackup => _(
@@ -187,8 +191,8 @@ class S {
     'אחוז הנצחונות המינימלי שנספר ליריב חלש בחישוב שובר השוויון. ברירת מחדל 33%.',
   );
   String get tiebreakExplain => _(
-    'Tiebreakers in order: points → OMW% (opponents\' average win rate) → OOMW% (opponents\' average OMW) → random draw. Win 3, draw (including 0-0) 1, loss 0, a BYE counts as a win.',
-    'שוברי שוויון לפי סדר: נקודות ← OMW% (ממוצע אחוזי הנצחון של היריבים) ← OOMW% (ממוצע ה-OMW של היריבים) ← הגרלה. נצחון 3, תיקו (כולל 0-0) 1, הפסד 0, BYE נחשב נצחון.',
+    'Tiebreakers in order: points › OMW% (opponents\' average win rate) › OOMW% (opponents\' average OMW) › random draw. Win 3, draw (including 0-0) 1, loss 0, a BYE counts as a win.',
+    'שוברי שוויון לפי סדר: קודם נקודות, ואז OMW (ממוצע אחוזי הנצחון של היריבים), ואז OOMW (ממוצע ה-OMW של היריבים), ולבסוף הגרלה. נצחון 3, תיקו (כולל 0-0) 1, הפסד 0, BYE נחשב נצחון.',
   );
 
   // ---------------------------------------------------------------- rounds tab
@@ -256,8 +260,8 @@ class S {
   String get colPts => _('Pts', 'נק׳');
   String get colRecord => _('W-L', 'מאזן');
   String get standingsLegend => _(
-    'Order: points → OMW% → OOMW% → fixed random draw. Win 3 · draw 1 · loss 0 · BYE = win.',
-    'סדר הדירוג: נקודות ← OMW% ← OOMW% ← הגרלה קבועה. נצחון 3 · תיקו 1 · הפסד 0 · BYE = נצחון.',
+    'Order: points › OMW% › OOMW% › fixed random draw. Win 3 · draw 1 · loss 0 · BYE = win.',
+    'סדר הדירוג: קודם נקודות, ואז OMW, ואז OOMW, ולבסוף הגרלה קבועה. נצחון 3 · תיקו 1 · הפסד 0 · BYE = נצחון.',
   );
   String standingsHeader(String name) => _('$name — standings', '$name — דירוג');
   String get droppedTag => _('[dropped]', '[פרש]');
@@ -361,8 +365,8 @@ class S {
     'תיקו = נקודה לכל שחקן. 0-0 כשנגמר הזמן ואף משחק לא הוכרע.',
   );
   String get topTimeoutRule => _(
-    'Top cut: when time runs out — turn 0 plus one more turn (if on the first player\'s turn) or two (if on the second player\'s). Then decide by: more security cards → more cards in deck → more Digimon in play → more cards in hand → random.',
-    'טופ קאט: כשהזמן נגמר — תור 0 ועוד תור (אם בתור הראשון) או שניים (אם בתור השני). אחר כך מכריעים לפי: יותר קלפי סקיוריטי ← יותר קלפים בחפיסה ← יותר דיג׳ימונים בשטח ← יותר קלפים ביד ← הגרלה.',
+    'Top cut: when time runs out — turn 0 plus one more turn (if on the first player\'s turn) or two (if on the second player\'s). Then decide by: more security cards › more cards in deck › more Digimon in play › more cards in hand › random.',
+    'טופ קאט: כשהזמן נגמר — תור 0 ועוד תור (אם בתור הראשון) או שניים (אם בתור השני). אחר כך מכריעים לפי: יותר קלפי סקיוריטי, ואז יותר קלפים בחפיסה, ואז יותר דיג׳ימונים בשטח, ואז יותר קלפים ביד, ואז הגרלה.',
   );
   String get clearResult => _('Clear the result', 'מחיקת התוצאה');
 
@@ -589,6 +593,38 @@ class S {
   String get joiningTitle => _('Joining…', 'מצטרף…');
   String playersIn(int n) => _(n == 1 ? '1 player in' : '$n players in', n == 1 ? 'שחקן אחד בפנים' : '$n שחקנים בפנים');
   String get live => _('Live', 'חי');
+  String get reconnecting => _('Reconnecting…', 'מתחבר מחדש…');
+  String joiningWithCode(String code) => _(
+    'Joining tournament $code. Sign in once so the host sees your name; it takes a few seconds.',
+    'מצטרפים לטורניר $code. מתחברים פעם אחת כדי שההוסט יראה את השם שלכם; זה לוקח כמה שניות.',
+  );
+  String get offlineBanner => _(
+    'No connection. What you see may be out of date; it updates by itself when you\'re back online.',
+    'אין חיבור. ייתכן שהמידע לא עדכני; הוא יתעדכן לבד כשהחיבור יחזור.',
+  );
+  String get loadFailed => _('Couldn\'t open the tournament', 'לא הצלחנו לפתוח את הטורניר');
+  String get loadFailedBody => _('Check the connection and try again.', 'בדקו את החיבור ונסו שוב.');
+  String get tryAgain => _('Try again', 'לנסות שוב');
+  String get standingsAfterRound1 => _('Standings appear after round 1', 'הדירוג יופיע אחרי סיבוב 1');
+
+  /// "You finished 3rd of 6" / shared places: "You finished joint 3rd–4th of 6".
+  String youFinished(int from, int to, int of) => from == to
+      ? _('You finished ${_ord(from)} of $of', 'סיימת במקום $from מתוך $of')
+      : _('You finished joint ${_ord(from)}–${_ord(to)} of $of', 'סיימת במקומות $from–$to מתוך $of');
+  static String _ord(int n) {
+    final teen = n % 100 >= 11 && n % 100 <= 13;
+    final suffix = teen
+        ? 'th'
+        : switch (n % 10) {
+            1 => 'st',
+            2 => 'nd',
+            3 => 'rd',
+            _ => 'th',
+          };
+    return '$n$suffix';
+  }
+
+  String get finalLabel => _('Final', 'סופי');
   String get unconfirmed => _('Unconfirmed', 'לא אושר');
   String pendingReport(String by, String other) =>
       _('Reported by $by · waiting for $other to confirm', 'דווח על ידי $by · ממתין לאישור של $other');
@@ -614,6 +650,15 @@ class S {
   String myDraw(int a, int b) => _('Draw ${_score(a, b)}', 'תיקו ${_score(a, b)}');
   String get byeAutoWin => _('Bye — automatic win', 'BYE — ניצחון אוטומטי');
   String get resultFinal => _('Result recorded', 'התוצאה נרשמה');
+  String agreedResult(String score) => _('Agreed: $score', 'סוכם: $score');
+  String get agreedBody => _(
+    'Both of you reported it. The host\'s phone records it in a moment.',
+    'שניכם דיווחו אותה תוצאה. הטלפון של ההוסט ירשום אותה עוד רגע.',
+  );
+  String get confirmedToast => _('Confirmed', 'אושר');
+  String get savedOffline => _('Saved. It will be sent when the connection is back.', 'נשמר. יישלח כשהחיבור יחזור.');
+  String get notSent => _('Not sent. Check the connection and try again.', 'לא נשלח. בדקו את החיבור ונסו שוב.');
+  String get tableCaption => _('TABLE', 'שולחן');
   String waitingFor(String name) => _('Waiting for $name to confirm', 'ממתין לאישור של $name');
   String youReportedScore(String r) => _('You reported: $r', 'דיווחת: $r');
   String get change => _('Change', 'שינוי');

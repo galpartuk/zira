@@ -73,7 +73,7 @@ class TournamentsScreen extends StatelessWidget {
       body: !app.loaded
           ? const Center(child: CircularProgressIndicator())
           : auth != null
-          ? _OnlineList(uid: auth.user!.uid, hosted: app.tournaments, onCreate: () => _create(context))
+          ? _OnlineList(uid: auth.user!.uid, hosted: app.tournaments)
           : app.tournaments.isEmpty
           ? EmptyState(
               icon: Icons.emoji_events_outlined,
@@ -208,8 +208,7 @@ class _TournamentCard extends StatelessWidget {
 class _OnlineList extends StatelessWidget {
   final String uid;
   final List<Tournament> hosted;
-  final VoidCallback onCreate;
-  const _OnlineList({required this.uid, required this.hosted, required this.onCreate});
+  const _OnlineList({required this.uid, required this.hosted});
 
   @override
   Widget build(BuildContext context) {
@@ -240,15 +239,11 @@ class _OnlineList extends StatelessWidget {
             if (playing.isEmpty && hosted.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 24),
+                // The New tournament button is the FAB right below: no second one here.
                 child: EmptyState(
                   icon: Icons.emoji_events_outlined,
                   title: S.t.noTournaments,
-                  body: S.t.noTournamentsBody,
-                  action: FilledButton.icon(
-                    onPressed: onCreate,
-                    icon: const Icon(Icons.add),
-                    label: Text(S.t.newTournament),
-                  ),
+                  body: S.t.noTournamentsOnlineBody,
                 ),
               ),
             if (live.isNotEmpty) ...[

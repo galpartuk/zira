@@ -58,3 +58,4 @@ tool/shots/out/
 # secrets
 .env*
 !.env.example
+.claude/polish/

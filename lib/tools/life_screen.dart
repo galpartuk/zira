@@ -208,7 +208,7 @@ class _KeypadState extends State<_Keypad> {
             ),
             if (_n > 0)
               Text(
-                '${widget.current} → ${widget.current - _n}  /  ${widget.current + _n}',
+                '${widget.current} › ${widget.current - _n}  /  ${widget.current + _n}',
                 style: TextStyle(color: Z.muted, fontFeatures: Z.tabular),
               ),
             const SizedBox(height: 8),

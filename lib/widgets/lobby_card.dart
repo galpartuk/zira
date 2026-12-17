@@ -20,6 +20,9 @@ class LobbyCard extends StatelessWidget {
   /// List who joined (before the first round); later only the count matters.
   final bool showPlayers;
 
+  /// No connection to the server right now: the badge says so instead of "Live".
+  final bool offline;
+
   const LobbyCard({
     super.key,
     required this.t,
@@ -29,6 +32,7 @@ class LobbyCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.showPlayers = true,
+    this.offline = false,
   });
 
   @override
@@ -78,7 +82,7 @@ class LobbyCard extends StatelessWidget {
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                 ),
-                const LiveBadge(),
+                LiveBadge(offline: offline),
               ],
             ),
             // Friends can still join: let them scan their way in from this phone.
@@ -135,7 +139,15 @@ mixin _Loop<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMixi
   void initState() {
     super.initState();
     loop = AnimationController(vsync: this, duration: period);
-    if (lobbyAnimations) loop.repeat();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Respect the phone's "remove animations" setting.
+    final run = lobbyAnimations && !MediaQuery.disableAnimationsOf(context);
+    if (run && !loop.isAnimating) loop.repeat();
+    if (!run && loop.isAnimating) loop.stop();
   }
 
   @override
@@ -239,7 +251,8 @@ class _WaitingDotsState extends State<WaitingDots> with SingleTickerProviderStat
 
 /// A blinking green dot + "Live": the screen updates by itself.
 class LiveBadge extends StatefulWidget {
-  const LiveBadge({super.key});
+  final bool offline;
+  const LiveBadge({super.key, this.offline = false});
 
   @override
   State<LiveBadge> createState() => _LiveBadgeState();
@@ -251,6 +264,19 @@ class _LiveBadgeState extends State<LiveBadge> with SingleTickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
+    if (widget.offline) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.wifi_off_rounded, size: 14, color: Z.amber),
+          const SizedBox(width: 6),
+          Text(
+            S.t.reconnecting,
+            style: TextStyle(fontSize: 12.5, color: Z.amber, fontWeight: FontWeight.w700),
+          ),
+        ],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
