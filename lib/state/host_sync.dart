@@ -58,7 +58,8 @@ class HostSync extends ChangeNotifier {
       _subs[id] = [
         ref.collection('entries').snapshots().listen((s) {
           _entries[id] = [for (final d in s.docs) Entry.fromJson(d.id, d.data())];
-          _apply(id);
+          // The cache may hold only some of the entries: trust only the server on who is missing.
+          _apply(id, forgetMissing: !s.metadata.isFromCache);
         }, onError: (Object e) => _listenFailed(id, e)),
         ref.collection('claims').snapshots().listen((s) {
           _claims[id] = [for (final d in s.docs) Claim.fromJson(d.data())];
@@ -83,9 +84,17 @@ class HostSync extends ChangeNotifier {
     });
   }
 
-  void _apply(String tid) {
+  void _apply(String tid, {bool forgetMissing = false}) {
     final t = app.byId(tid);
     if (t == null) return;
+    var forgot = false;
+    if (forgetMissing) {
+      // A deleted entry (removed player) must count as new when they join again.
+      final uids = {for (final e in _entries[tid] ?? const <Entry>[]) e.uid};
+      final before = t.entrySeen.length;
+      t.entrySeen.removeWhere((uid, _) => !uids.contains(uid));
+      forgot = t.entrySeen.length != before;
+    }
     final fresh = [
       for (final e in _entries[tid] ?? const <Entry>[])
         if (t.entrySeen[e.uid] != e.status.name) e,
@@ -94,7 +103,7 @@ class HostSync extends ChangeNotifier {
       t.entrySeen[e.uid] = e.status.name;
     }
     final before = {for (final p in t.players) p.uid};
-    var changed = applyEntries(t, fresh) || fresh.isNotEmpty;
+    var changed = applyEntries(t, fresh) || fresh.isNotEmpty || forgot;
     for (final p in t.players) {
       if (p.uid != null && !before.contains(p.uid)) onNotice?.call(noticeJoined(p.name));
     }
@@ -138,9 +147,11 @@ class HostSync extends ChangeNotifier {
   }
 
   /// Before the start the player disappears; after it they are dropped
-  /// (results stay). Online players are also blocked from rejoining.
-  Future<void> removePlayer(Tournament t, Player p) async {
-    if (!t.started) {
+  /// (results stay). A player removed before the start can join again with the
+  /// code, unless the host chose to [block] them.
+  Future<void> removePlayer(Tournament t, Player p, {bool block = false}) async {
+    final early = !t.started;
+    if (early) {
       t.players.remove(p);
     } else {
       p.dropped = true;
@@ -150,7 +161,13 @@ class HostSync extends ChangeNotifier {
     final hasEntry = (_entries[t.id] ?? const <Entry>[]).any((e) => e.uid == p.uid);
     if (p.uid != null && p.uid != uid && hasEntry) {
       try {
-        await setEntryStatus(db, t.id, p.uid!, EntryStatus.removed);
+        if (block) {
+          await setEntryStatus(db, t.id, p.uid!, EntryStatus.removed);
+        } else if (early) {
+          await deleteEntry(db, t.id, p.uid!);
+          // Also when the listener runs from the cache and can't tell.
+          if (t.entrySeen.remove(p.uid) != null) app.changed();
+        }
       } catch (e) {
         debugPrint('remove entry: $e');
       }

@@ -224,11 +224,51 @@ class _PlayersTabState extends State<PlayersTab> {
       case 'delete':
         final sync = hostSyncOf(context, listen: false);
         if (sync != null && p.uid != null) {
-          await sync.removePlayer(t, p);
+          final block = await confirmRemovePlayer(context, p.name);
+          if (block == null) return;
+          await sync.removePlayer(t, p, block: block);
         } else {
           t.players.remove(p);
           app.changed();
         }
     }
   }
+}
+
+/// Removing an online player. Null = cancelled; true = also block them from
+/// joining again (off unless the host ticks it).
+Future<bool?> confirmRemovePlayer(BuildContext context, String name) {
+  var block = false;
+  return showDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setState) => AlertDialog(
+        title: Text(S.t.removePlayerTitle(name), style: const TextStyle(fontWeight: FontWeight.w700)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!block) Text(S.t.removePlayerBody, style: const TextStyle(height: 1.45)),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: block,
+                onChanged: (v) => setState(() => block = v ?? false),
+                title: Text(S.t.removePlayerBlock),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(S.t.cancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Z.danger, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(c, block),
+            child: Text(S.t.remove),
+          ),
+        ],
+      ),
+    ),
+  );
 }

@@ -236,6 +236,10 @@ class S {
   String get undrop => _('Back into the tournament', 'החזרה לטורניר');
   String get dropFromTournament => _('Drop from the tournament', 'פרישה מהטורניר');
   String get remove => _('Remove', 'הסרה');
+  String removePlayerTitle(String name) => _('Remove $name?', 'להסיר את $name?');
+  String get removePlayerBody =>
+      _('They can join again with the tournament code.', 'אפשר יהיה להצטרף שוב עם קוד הטורניר.');
+  String get removePlayerBlock => _('Block from joining again', 'לחסום הצטרפות חוזרת');
   String dropPlayerTitle(String name) => _('Drop $name', 'פרישה של $name');
   String get dropPlayerBody => _(
     'The player won\'t be paired in later rounds. Results already reported stay and count towards the opponents\' tiebreakers.',

@@ -58,7 +58,8 @@ service cloud.firestore {
               && request.resource.data.displayName == resource.data.displayName)
             || (isHost() && request.resource.data.status in ['joined', 'removed']
               && request.resource.data.displayName == resource.data.displayName));
-        allow delete: if false;
+        // Removing a player without blocking them: the code lets them in again.
+        allow delete: if isHost();
       }
 
       match /claims/{cid} {

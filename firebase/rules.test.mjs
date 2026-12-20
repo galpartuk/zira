@@ -75,6 +75,19 @@ test('entries: player may drop, host may approve/remove, removed cannot come bac
   await assertFails(updateDoc(doc(as('bob'), 'tournaments/t1/entries/bob'), { status: 'joined' }));
   await assertFails(updateDoc(doc(as('host'), 'tournaments/t1/entries/bob'), { displayName: 'X' }));
 });
+test('entries: only the host deletes one, and then the player may join again', async () => {
+  const bob = { displayName: 'Bob', status: 'joined' };
+  await assertSucceeds(setDoc(doc(as('bob'), 'tournaments/t1/entries/bob'), bob));
+  await assertFails(deleteDoc(doc(as('bob'), 'tournaments/t1/entries/bob')));
+  await assertFails(deleteDoc(doc(as('alice'), 'tournaments/t1/entries/bob')));
+  await assertSucceeds(deleteDoc(doc(as('host'), 'tournaments/t1/entries/bob')));
+  await assertSucceeds(setDoc(doc(as('bob'), 'tournaments/t1/entries/bob'), bob));
+});
+test('entries: a blocked (removed) player cannot delete the block', async () => {
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'tournaments/t1/entries/bob'), { displayName: 'Bob', status: 'removed' }));
+  await assertFails(deleteDoc(doc(as('bob'), 'tournaments/t1/entries/bob')));
+  await assertFails(setDoc(doc(as('bob'), 'tournaments/t1/entries/bob'), { displayName: 'Bob', status: 'joined' }));
+});
 test('claims: only my own, only on my published match', async () => {
   await assertSucceeds(setDoc(doc(as('alice'), 'tournaments/t1/claims/m1_alice'), claim('alice')));
   await assertFails(setDoc(doc(as('alice'), 'tournaments/t1/claims/m1_bob'), claim('bob')));

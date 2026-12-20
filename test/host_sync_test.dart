@@ -6,6 +6,7 @@ import 'package:zira/engine/models.dart';
 import 'package:zira/engine/online.dart';
 import 'package:zira/state/app_state.dart';
 import 'package:zira/state/host_sync.dart';
+import 'package:zira/state/player_session.dart';
 
 Future<(FakeFirebaseFirestore, AppState, HostSync, Tournament)> setup() async {
   final db = FakeFirebaseFirestore();
@@ -107,12 +108,44 @@ void main() {
     sync.dispose();
   });
 
-  test('removePlayer before start removes and blocks rejoin', () async {
+  test('a removed player can join again with the code', () async {
+    final (db, app, sync, t) = await setup();
+    t.joinCode = 'ABC234';
+    app.changed();
+    await db.doc('joinCodes/ABC234').set({'tid': 't1', 'hostUid': 'host'});
+    await writeEntry(db, 't1', const Entry(uid: 'bob', displayName: 'B', status: EntryStatus.joined));
+    await pumpEventQueue();
+    await sync.removePlayer(t, t.player('b')!);
+    await pumpEventQueue();
+    expect(t.players.any((p) => p.uid == 'bob'), isFalse);
+    expect((await db.doc('tournaments/t1/entries/bob').get()).exists, isFalse);
+    expect(t.entrySeen.containsKey('bob'), isFalse);
+
+    final (res, _) = await joinWithCode(db, uid: 'bob', name: 'Bob', code: 'ABC234');
+    expect(res, JoinResult.ok);
+    await pumpEventQueue();
+    expect(t.players.where((p) => p.uid == 'bob'), hasLength(1));
+    sync.dispose();
+  });
+
+  test('an entry deleted while the host app was closed is forgotten, so a rejoin counts', () async {
+    final (db, app, sync, t) = await setup();
+    sync.dispose();
+    t.entrySeen['eve'] = 'joined';
+    final again = HostSync(db, app, 'host');
+    await pumpEventQueue();
+    await writeEntry(db, 't1', const Entry(uid: 'eve', displayName: 'Eve', status: EntryStatus.joined));
+    await pumpEventQueue();
+    expect(t.players.any((p) => p.uid == 'eve'), isTrue);
+    again.dispose();
+  });
+
+  test('removePlayer with block removes and blocks rejoin', () async {
     final (db, app, sync, t) = await setup();
     // Bob joined by code, so he has an entry.
     await writeEntry(db, 't1', const Entry(uid: 'bob', displayName: 'B', status: EntryStatus.joined));
     await pumpEventQueue();
-    await sync.removePlayer(t, t.player('b')!);
+    await sync.removePlayer(t, t.player('b')!, block: true);
     expect(t.player('b'), isNull);
     expect((await db.doc('tournaments/t1/entries/bob').get()).data()!['status'], 'removed');
     sync.dispose();

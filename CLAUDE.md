@@ -12,6 +12,8 @@ Online since 1.4.0 (branch `feature/online-tournaments`, spec/plan in `docs/supe
   Only `lib/cloud/`, `lib/state/host_sync.dart`, `player_session.dart`, `session.dart` import Firebase.
 - `AppState` takes a `TournamentStore`: `PrefsStore` (tests, offline `ZiraApp()`), `CloudStore` once signed in
   (`CloudGate` in lib/state/session.dart attaches it and migrates old local tournaments once per uid).
+- Removing an online player (before the start) **deletes** their entry, so the code lets them in again; blocking
+  (entry `removed`) is a checkbox in the dialog. Needs the `entries` delete rule: deploy the rules before the app/web.
 - Rounds made online are drafts (`Round.published == false`) until the host taps "Send to players".
 - **Results without the host (1.12.0):** players' screens show results both players agreed on before the host's
   phone records them: `withAgreedResults` (lib/engine/online.dart) overlays them in `PlayerSession.view` with
